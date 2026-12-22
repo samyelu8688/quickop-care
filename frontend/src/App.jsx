@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { auth } from "./firebase";
-import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
+import { RecaptchaVerifier, signInWithPhoneNumber, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { MEDICINES, LAB_TESTS, LAB_SLOTS, QUICK_FILTERS } from "./data";
 import BottomNav from "./BottomNav";
 import { PaymentView, SuccessView } from "./PaymentAndSuccess";
@@ -174,6 +174,36 @@ export default function App() {
     }
     setSendingOtp(false);
   };
+  const handleGoogleLogin = async () => {
+  setAuthError("");
+  try {
+    const provider = new GoogleAuthProvider();
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    const identifier = user.phoneNumber || user.email || "GoogleUser";
+
+    localStorage.setItem("quickop_mobile", identifier);
+    setUserMobile(identifier);
+
+    // Auto-save Google Name & Email into the User Profile!
+    const storageKey = `quickop_profile_${identifier}`;
+    const existing = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    localStorage.setItem(storageKey, JSON.stringify({
+      ...existing,
+      name: user.displayName || existing.name || "",
+      email: user.email || existing.email || ""
+    }));
+
+    setForm((prev) => ({
+      ...prev,
+      patient_name: user.displayName || prev.patient_name,
+      mobile: identifier
+    }));
+    setStep("LOCATION");
+  } catch (err) {
+    setAuthError(err.message || "Google Sign-In failed. Check Firebase Authorized Domains.");
+  }
+};
 
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
@@ -320,7 +350,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-100 flex justify-center font-sans">
       <div className={`w-full ${step === "ADMIN" ? "max-w-3xl" : "max-w-md"} bg-white min-h-screen shadow-2xl flex flex-col transition-all duration-300`}>
         
-        {/* LOGIN */}
+                {/* LOGIN */}
         {step === "LOGIN" && (
           <div className="flex-1 flex flex-col justify-between p-6 bg-gradient-to-br from-orange-600 via-orange-500 to-amber-500 text-white">
             <div className="mt-10 animate-slide-up">
@@ -332,37 +362,96 @@ export default function App() {
                 Instant Hospital OP, 20-Min Pharmacy & Home Lab Tests in one app.
               </p>
             </div>
+
             <div className="bg-white text-gray-900 p-6 rounded-3xl shadow-2xl space-y-4 animate-pop-in">
-              <h2 className="font-extrabold text-lg">{otpSent ? "Verify 6-Digit SMS OTP" : "Login with Mobile Number"}</h2>
+              <h2 className="font-extrabold text-lg">
+                {otpSent ? "Verify 6-Digit SMS OTP" : "Login or Sign Up"}
+              </h2>
+
               {!otpSent ? (
                 <form onSubmit={handleSendOtp} className="space-y-3">
                   <div className="flex items-center border-2 border-gray-200 focus-within:border-orange-500 rounded-2xl px-3.5 py-3 bg-gray-50">
                     <Phone size={18} className="text-orange-500 mr-2" />
                     <span className="text-sm font-extrabold text-gray-700 mr-2">+91</span>
-                    <input required type="tel" maxLength={10} placeholder="Enter 10-digit mobile" value={loginPhone} onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, ""))} className="bg-transparent flex-1 text-sm focus:outline-none font-bold" />
+                    <input
+                      required
+                      type="tel"
+                      maxLength={10}
+                      placeholder="Enter 10-digit mobile"
+                      value={loginPhone}
+                      onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, ""))}
+                      className="bg-transparent flex-1 text-sm focus:outline-none font-bold"
+                    />
                   </div>
                   <div id="recaptcha-container"></div>
                   {authError && <p className="text-red-600 text-xs font-medium">{authError}</p>}
-                  <button disabled={sendingOtp} type="submit" className="w-full py-3.5 bg-orange-600 hover:bg-orange-700 active:scale-95 transition-all text-white font-extrabold rounded-2xl shadow-lg">
+                  <button
+                    disabled={sendingOtp}
+                    type="submit"
+                    className="w-full py-3.5 bg-orange-600 hover:bg-orange-700 active:scale-95 transition-all text-white font-extrabold rounded-2xl shadow-lg"
+                  >
                     {sendingOtp ? "Sending SMS..." : "Get SMS OTP →"}
                   </button>
                 </form>
               ) : (
                 <form onSubmit={handleVerifyOtp} className="space-y-3">
-                  <p className="text-xs text-gray-500">Sent to <strong>+91 {loginPhone}</strong> <button type="button" onClick={() => setOtpSent(false)} className="text-orange-600 font-bold underline ml-1">Change</button></p>
+                  <p className="text-xs text-gray-500">
+                    Sent to <strong>+91 {loginPhone}</strong>{" "}
+                    <button
+                      type="button"
+                      onClick={() => setOtpSent(false)}
+                      className="text-orange-600 font-bold underline ml-1"
+                    >
+                      Change
+                    </button>
+                  </p>
                   <div className="flex items-center border-2 border-orange-400 rounded-2xl px-3.5 py-3 bg-orange-50/40">
                     <ShieldCheck size={20} className="text-orange-600 mr-2" />
-                    <input required type="text" maxLength={6} placeholder="• • • • • •" value={otpInput} onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))} className="bg-transparent flex-1 text-lg tracking-[0.35em] font-extrabold focus:outline-none" />
+                    <input
+                      required
+                      type="text"
+                      maxLength={6}
+                      placeholder="• • • • • •"
+                      value={otpInput}
+                      onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
+                      className="bg-transparent flex-1 text-lg tracking-[0.35em] font-extrabold focus:outline-none"
+                    />
                   </div>
                   {authError && <p className="text-red-600 text-xs font-medium">{authError}</p>}
-                  <button disabled={verifyingOtp} type="submit" className="w-full py-3.5 bg-orange-600 hover:bg-orange-700 active:scale-95 transition-all text-white font-extrabold rounded-2xl shadow-lg">
+                  <button
+                    disabled={verifyingOtp}
+                    type="submit"
+                    className="w-full py-3.5 bg-orange-600 hover:bg-orange-700 active:scale-95 transition-all text-white font-extrabold rounded-2xl shadow-lg"
+                  >
                     {verifyingOtp ? "Verifying..." : "Verify & Enter App"}
                   </button>
                 </form>
               )}
+
+              {/* Divider + Continue with Google Button */}
+              <div className="relative flex py-1 items-center">
+                <div className="flex-grow border-t border-gray-200"></div>
+                <span className="flex-shrink mx-3 text-gray-400 text-xs font-bold uppercase">OR</span>
+                <div className="flex-grow border-t border-gray-200"></div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGoogleLogin}
+                className="w-full py-3 bg-white border-2 border-gray-200 hover:bg-gray-50 active:scale-95 transition-all text-gray-800 font-extrabold text-sm rounded-2xl shadow-sm flex items-center justify-center gap-2.5"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                </svg>
+                Continue with Google
+              </button>
             </div>
           </div>
         )}
+
 
         {/* LOCATION */}
         {step === "LOCATION" && (
