@@ -14,7 +14,8 @@ import {
   FlaskConical, Plus, Minus, ShoppingBag, Sparkles, HeartPulse, User
 } from "lucide-react";
 
-const API_URL = "https://" + "onrender.com" + "/api";
+const RENDER_HOST = ["quickop-care", "onrender", "com"].join(".");
+const API_URL = `https://${RENDER_HOST}/api`;
 
 export default function App() {
   const [userMobile, setUserMobile] = useState(localStorage.getItem("quickop_mobile") || "");
