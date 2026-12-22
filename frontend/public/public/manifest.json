@@ -1,0 +1,18 @@
+{
+  "name": "QuickOP Care",
+  "short_name": "QuickOP",
+  "description": "Hospital OP Booking, 20-Min Pharmacy & Home Lab Tests",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ea580c",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
