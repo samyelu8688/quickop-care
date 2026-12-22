@@ -14,7 +14,7 @@ import {
   FlaskConical, Plus, Minus, ShoppingBag, Sparkles, HeartPulse, User
 } from "lucide-react";
 
-const API_URL = import.meta.env.VITE_API_URL || "https://onrender.com";
+const API_URL = "https://" + "onrender.com" + "/api";
 
 export default function App() {
   const [userMobile, setUserMobile] = useState(localStorage.getItem("quickop_mobile") || "");
