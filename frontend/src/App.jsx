@@ -505,24 +505,13 @@ export default function App() {
 
             <div className="p-4 flex-1 overflow-y-auto pb-24">
               {step === "HOME" && (
-                <div className="grid grid-cols-3 gap-2.5 mb-4 animate-slide-up">
-                  {[
-                    { id: "OP", title: "Hospital OP", tag: "VIP & Normal", icon: Stethoscope, ring: "border-orange-500 bg-orange-50/80 shadow-orange-100", iconBg: "bg-orange-600", tagColor: "text-orange-700" },
-                    { id: "PHARMACY", title: "Pharmacy", tag: "In 20 Mins", icon: Pill, ring: "border-emerald-500 bg-emerald-50/80 shadow-emerald-100", iconBg: "bg-emerald-600", tagColor: "text-emerald-700" },
-                    { id: "LABS", title: "Lab Tests", tag: "Home Pickup", icon: FlaskConical, ring: "border-indigo-500 bg-indigo-50/80 shadow-indigo-100", iconBg: "bg-indigo-600", tagColor: "text-indigo-700" },
-                  ].map((tab) => {
-                    const Icon = tab.icon;
-                    const active = serviceTab === tab.id;
-                    return (
-                      <div key={tab.id} onClick={() => setServiceTab(tab.id)} className={`p-3 rounded-2xl border-2 cursor-pointer transition-all duration-200 active:scale-95 ${active ? `${tab.ring} shadow-md -translate-y-0.5` : "border-gray-100 bg-white hover:border-gray-200"}`}>
-                        <div className={`w-9 h-9 rounded-xl ${tab.iconBg} text-white flex items-center justify-center mb-2 shadow-sm`}><Icon size={18} /></div>
-                        <p className="font-extrabold text-xs text-gray-900">{tab.title}</p>
-                        <p className={`text-[10px] font-bold ${tab.tagColor}`}>{tab.tag}</p>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+  <HeroShowcase
+    serviceTab={serviceTab}
+    setServiceTab={setServiceTab}
+    onTrackClick={() => setStep("EXISTING")}
+  />
+)}
+
 
               {/* HOSPITAL OP TAB */}
               {step === "HOME" && serviceTab === "OP" && (
