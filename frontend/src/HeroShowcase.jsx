@@ -1,4 +1,3 @@
-import HeroShowcase from "./HeroShowcase";
 import React, { useState, useEffect } from "react";
 import {
   Stethoscope, Pill, FlaskConical, Zap, Sparkles,
