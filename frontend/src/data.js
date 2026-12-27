@@ -21,3 +21,21 @@ export const LAB_TESTS = [
 export const SLOTS = ["09:30 AM", "10:00 AM", "11:15 AM", "02:30 PM", "04:00 PM", "06:15 PM"];
 export const LAB_SLOTS = ["07:00 AM", "08:00 AM", "09:30 AM", "11:00 AM", "04:00 PM", "06:00 PM"];
 export const QUICK_FILTERS = ["All", "Cardiology", "Orthopedics", "General Medicine", "Pediatrics", "Eye", "Dental", "Emergency"];
+
+export const DEFAULT_HOSPITALS = [
+  { id: "H1", name: "Apollo Multispeciality Hospital", location: "Surya Rao Peta, Kakinada", distance: "1.2 km", rating: 4.8, specialties: ["Cardiology", "General Medicine", "Orthopedics", "Neurology"] },
+  { id: "H2", name: "Medicover Super Speciality Hospital", location: "Sarpavaram Junction, Kakinada", distance: "2.4 km", rating: 4.7, specialties: ["Cardiology", "Neurology", "Pediatrics", "General Medicine"] },
+  { id: "H3", name: "Trust Multispeciality Hospital", location: "Bhanugudi Junction, Kakinada", distance: "1.5 km", rating: 4.6, specialties: ["Orthopedics", "General Medicine", "Gynecology", "ENT"] },
+  { id: "H4", name: "Government General Hospital (GGH)", location: "Hospital Road, Kakinada", distance: "1.8 km", rating: 4.4, specialties: ["Emergency", "General Medicine", "Surgery", "Pediatrics"] },
+  { id: "H5", name: "Safe Emergency Hospital", location: "Ramaraopeta, Kakinada", distance: "1.3 km", rating: 4.6, specialties: ["Emergency", "Critical Care", "Orthopedics", "General Medicine"] },
+  { id: "H6", name: "Srikiran Institute of Ophthalmology", location: "Penumarthy Road, Kakinada", distance: "3.1 km", rating: 4.8, specialties: ["Eye Care", "Ophthalmology", "Cataract", "Retina"] },
+  { id: "H7", name: "Inodaya Hospitals", location: "Nagamalli Thota Junction, Kakinada", distance: "2.0 km", rating: 4.5, specialties: ["Cardiology", "Nephrology", "General Medicine", "Orthopedics"] },
+  { id: "H8", name: "Harsha Critical Care & Multispeciality", location: "Bhanugudi, Kakinada", distance: "1.6 km", rating: 4.5, specialties: ["Pulmonology", "General Medicine", "Cardiology", "Emergency"] },
+  { id: "H9", name: "Sri Chakra Super Speciality Hospital", location: "Cinema Road, Kakinada", distance: "1.9 km", rating: 4.4, specialties: ["Orthopedics", "Neurology", "General Medicine", "Dental"] },
+  { id: "H10", name: "GSL General Hospital & Medical College", location: "NH-16, Rajanagaram / Kakinada", distance: "4.5 km", rating: 4.7, specialties: ["All Specialties", "Cardiology", "Oncology", "General Medicine"] },
+  { id: "H11", name: "AIMS Multispeciality Hospital", location: "Main Road, Kakinada", distance: "2.1 km", rating: 4.5, specialties: ["General Medicine", "Diabetology", "Pediatrics", "Dermatology"] },
+  { id: "H12", name: "Sun Rise Hospital & Trauma Care", location: "Jagannaickpur, Kakinada", distance: "2.8 km", rating: 4.3, specialties: ["Orthopedics", "Trauma", "General Medicine", "ENT"] },
+  { id: "H13", name: "Vijaya Sri Mother & Child Hospital", location: "Gandhi Nagar, Kakinada", distance: "1.4 km", rating: 4.6, specialties: ["Pediatrics", "Gynecology", "Maternity", "General Medicine"] },
+  { id: "H14", name: "Amrutha Heart & Multispeciality", location: "Surya Rao Peta, Kakinada", distance: "1.1 km", rating: 4.5, specialties: ["Cardiology", "Heart Care", "General Medicine"] },
+  { id: "H15", name: "Partha Dental & Skin Clinic", location: "Bhanugudi Junction, Kakinada", distance: "1.5 km", rating: 4.4, specialties: ["Dental", "Dermatology", "Skin Care"] }
+];
