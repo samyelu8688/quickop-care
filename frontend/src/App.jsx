@@ -8,6 +8,7 @@ import { PaymentView, SuccessView } from "./PaymentAndSuccess";
 import { TrackView, AdminView } from "./TrackAndAdmin";
 import { HospitalOptionsView, PatientFormView, DoctorSlotView } from "./OpBookingViews";
 import { ProfileView } from "./ProfileAndOrders";
+import HeroShowcase from "./HeroShowcase";
 import { HospitalPartnerPortal, DeliveryRiderPortal } from "./PartnerAndRider";
 import {
   Search, MapPin, Star, Zap, ArrowLeft, Phone, ShieldCheck, LogOut,
