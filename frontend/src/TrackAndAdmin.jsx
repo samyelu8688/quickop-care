@@ -21,13 +21,30 @@ export function TrackView({ apiUrl }) {
     }
   };
 
+  const STAGES = [
+    { key: "PLACED", label: "1. Order / OP Placed", desc: "Waiting for Hospital/Pharmacy to accept" },
+    { key: "ACCEPTED", label: "2. Accepted & Preparing", desc: "Partner confirmed & preparing your order/slot" },
+    { key: "PICKED_UP", label: "3. Out for Delivery / Ready", desc: "Rider picked up order or Doctor is ready" },
+    { key: "DELIVERED", label: "4. Completed & Delivered", desc: "Successfully completed" },
+  ];
+
+  const statusRank = {
+    PLACED: 0,
+    ACCEPTED: 1,
+    READY_FOR_PICKUP: 1,
+    PICKED_UP: 2,
+    DELIVERED: 3,
+  };
+
+  const currentRank = existingPatient ? statusRank[existingPatient.Order_Status || "PLACED"] ?? 0 : 0;
+
   return (
     <div className="space-y-4 animate-slide-up">
-      <h2 className="font-extrabold text-lg text-gray-900">Track OP / Pharmacy / Lab ID</h2>
+      <h2 className="font-extrabold text-lg text-gray-900">Live Swiggy-Style Order & OP Tracker</h2>
       <form onSubmit={handleLookup} className="flex gap-2">
         <input
           required
-          placeholder="Enter ID (e.g. OP-2612-12345)"
+          placeholder="Enter ID (e.g. PH-2612-12345)"
           value={lookupId}
           onChange={(e) => setLookupId(e.target.value)}
           className="flex-1 p-3.5 border rounded-2xl text-sm uppercase font-bold"
@@ -40,20 +57,72 @@ export function TrackView({ apiUrl }) {
         </button>
       </form>
       {lookupError && <p className="text-red-600 text-sm font-medium">{lookupError}</p>}
+
       {existingPatient && (
-        <div className="bg-gray-50 p-4 rounded-2xl border space-y-2 text-sm animate-pop-in">
-          <div className="flex justify-between"><span>ID:</span><strong>{existingPatient.Patient_ID}</strong></div>
-          <div className="flex justify-between"><span>Name:</span><strong>{existingPatient.Patient_Name}</strong></div>
-          <div className="flex justify-between"><span>Details:</span><strong className="text-right max-w-[200px]">{existingPatient.Problem}</strong></div>
-          <div className="flex justify-between"><span>Provider:</span><strong>{existingPatient.Hospital}</strong></div>
-          <div className="flex justify-between"><span>Slot:</span><strong>{existingPatient.Date} @ {existingPatient.Slot}</strong></div>
-          <div className="flex justify-between"><span>Type:</span><strong className="text-orange-600">{existingPatient.OP_Type}</strong></div>
-          <div className="flex justify-between"><span>Paid:</span><strong>₹{existingPatient.Amount_Paid}</strong></div>
+        <div className="space-y-3 animate-pop-in">
+          {/* 4-Stage Visual Progress Bar */}
+          <div className="bg-white border-2 border-orange-100 p-4 rounded-3xl shadow-sm space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-xs font-extrabold text-orange-600">{existingPatient.Patient_ID}</span>
+              {existingPatient.Delivery_OTP && (
+                <span className="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-xl">
+                  Delivery OTP: {existingPatient.Delivery_OTP}
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              {STAGES.map((st, idx) => {
+                const done = idx <= currentRank;
+                return (
+                  <div key={st.key} className="flex items-start gap-2.5">
+                    <div
+                      className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold shrink-0 mt-0.5 ${
+                        done ? "bg-green-600 text-white" : "bg-gray-200 text-gray-500"
+                      }`}
+                    >
+                      {done ? "✓" : idx + 1}
+                    </div>
+                    <div>
+                      <p className={`text-xs font-extrabold ${done ? "text-gray-900" : "text-gray-400"}`}>
+                        {st.label}
+                      </p>
+                      <p className="text-[11px] text-gray-500">{st.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {existingPatient.Rider_Name && (
+              <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl flex justify-between items-center text-xs">
+                <div>
+                  <p className="font-extrabold text-emerald-900">🛵 Rider: {existingPatient.Rider_Name}</p>
+                  <p className="text-[11px] text-emerald-700">Heading with your order</p>
+                </div>
+                <a
+                  href={`tel:${existingPatient.Rider_Phone}`}
+                  className="bg-emerald-600 text-white font-extrabold px-3 py-1.5 rounded-xl"
+                >
+                  Call Rider
+                </a>
+              </div>
+            )}
+          </div>
+
+          {/* Summary Card */}
+          <div className="bg-gray-50 p-4 rounded-2xl border space-y-2 text-sm">
+            <div className="flex justify-between"><span>Name:</span><strong>{existingPatient.Patient_Name}</strong></div>
+            <div className="flex justify-between"><span>Details:</span><strong className="text-right max-w-[200px]">{existingPatient.Problem}</strong></div>
+            <div className="flex justify-between"><span>Provider:</span><strong>{existingPatient.Hospital}</strong></div>
+            <div className="flex justify-between"><span>Paid:</span><strong>₹{existingPatient.Amount_Paid}</strong></div>
+          </div>
         </div>
       )}
     </div>
   );
 }
+
 
 export function AdminView({ apiUrl, adminUnlocked, setAdminUnlocked, allBookings, fetchAdminBookings }) {
   const [pinInput, setPinInput] = useState("");

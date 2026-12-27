@@ -2,12 +2,13 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { auth } from "./firebase";
 import { RecaptchaVerifier, signInWithPhoneNumber, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { MEDICINES, LAB_TESTS, LAB_SLOTS, QUICK_FILTERS } from "./data";
+import { MEDICINES, LAB_TESTS, LAB_SLOTS, QUICK_FILTERS, DEFAULT_HOSPITALS } from "./data";
 import BottomNav from "./BottomNav";
 import { PaymentView, SuccessView } from "./PaymentAndSuccess";
 import { TrackView, AdminView } from "./TrackAndAdmin";
 import { HospitalOptionsView, PatientFormView, DoctorSlotView } from "./OpBookingViews";
 import { ProfileView } from "./ProfileAndOrders";
+import { HospitalPartnerPortal, DeliveryRiderPortal } from "./PartnerAndRider";
 import {
   Search, MapPin, Star, Zap, ArrowLeft, Phone, ShieldCheck, LogOut,
   Navigation, LayoutDashboard, ExternalLink, Stethoscope, Pill,
@@ -36,8 +37,8 @@ export default function App() {
 
   const [search, setSearch] = useState("");
   const [showMap, setShowMap] = useState(true);
-  const [hospitals, setHospitals] = useState([]);
-  const [hospitalCount, setHospitalCount] = useState(0);
+  const [hospitals, setHospitals] = useState(DEFAULT_HOSPITALS);
+  const [hospitalCount, setHospitalCount] = useState(DEFAULT_HOSPITALS.length);
   const [loadingHospitals, setLoadingHospitals] = useState(false);
   const [selectedHospital, setSelectedHospital] = useState(null);
 
@@ -72,7 +73,7 @@ export default function App() {
   const [adminUnlocked, setAdminUnlocked] = useState(false);
   const [allBookings, setAllBookings] = useState([]);
 
-  const gmapsBase = "https://" + "www.google.com";
+  const gmapsBase = "https://" + "google.com";
   const mapSearchTerm = search.trim() ? `${search.trim()} hospital in ${areaName}` : `hospitals in ${areaName}`;
   const gmapsEmbedUrl = gmapsBase + "/maps?q=" + encodeURIComponent(mapSearchTerm) + "&t=&z=13&ie=UTF8&iwloc=&output=embed";
   const gmapsSearchLink = gmapsBase + "/maps/search/?api=1&query=" + encodeURIComponent(mapSearchTerm);
@@ -124,19 +125,34 @@ export default function App() {
 
   useEffect(() => {
     if (step === "HOME" && serviceTab === "OP" && userMobile) {
-      setLoadingHospitals(true);
+      const q = search.trim().toLowerCase();
+      const localFiltered = q
+        ? DEFAULT_HOSPITALS.filter(
+            (h) =>
+              h.name.toLowerCase().includes(q) ||
+              h.location.toLowerCase().includes(q) ||
+              h.specialties.some((s) => s.toLowerCase().includes(q))
+          )
+        : DEFAULT_HOSPITALS;
+
+      setHospitals(localFiltered);
+      setHospitalCount(localFiltered.length);
+
       const params = new URLSearchParams({ search, area: areaName });
       if (coords) {
         params.append("lat", coords.lat);
         params.append("lon", coords.lon);
       }
-      axios.get(`${API_URL}/nearby-hospitals?${params.toString()}`)
+      axios
+        .get(`${API_URL}/nearby-hospitals?${params.toString()}`)
         .then((res) => {
-          const list = res.data.hospitals || res.data || [];
-          setHospitals(list);
-          setHospitalCount(res.data.total_count ?? list.length);
+          const list = res.data.hospitals || [];
+          if (list.length > 0) {
+            setHospitals(list);
+            setHospitalCount(res.data.total_count ?? list.length);
+          }
         })
-        .catch(() => { setHospitals([]); setHospitalCount(0); })
+        .catch(() => {})
         .finally(() => setLoadingHospitals(false));
     }
   }, [step, serviceTab, search, coords, areaName, userMobile]);
@@ -174,36 +190,6 @@ export default function App() {
     }
     setSendingOtp(false);
   };
-  const handleGoogleLogin = async () => {
-  setAuthError("");
-  try {
-    const provider = new GoogleAuthProvider();
-    const result = await signInWithPopup(auth, provider);
-    const user = result.user;
-    const identifier = user.phoneNumber || user.email || "GoogleUser";
-
-    localStorage.setItem("quickop_mobile", identifier);
-    setUserMobile(identifier);
-
-    // Auto-save Google Name & Email into the User Profile!
-    const storageKey = `quickop_profile_${identifier}`;
-    const existing = JSON.parse(localStorage.getItem(storageKey) || "{}");
-    localStorage.setItem(storageKey, JSON.stringify({
-      ...existing,
-      name: user.displayName || existing.name || "",
-      email: user.email || existing.email || ""
-    }));
-
-    setForm((prev) => ({
-      ...prev,
-      patient_name: user.displayName || prev.patient_name,
-      mobile: identifier
-    }));
-    setStep("LOCATION");
-  } catch (err) {
-    setAuthError(err.message || "Google Sign-In failed. Check Firebase Authorized Domains.");
-  }
-};
 
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
@@ -219,6 +205,36 @@ export default function App() {
       setAuthError("Invalid 6-digit OTP. Please try again.");
     }
     setVerifyingOtp(false);
+  };
+
+  const handleGoogleLogin = async () => {
+    setAuthError("");
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      const identifier = user.phoneNumber || user.email || "GoogleUser";
+
+      localStorage.setItem("quickop_mobile", identifier);
+      setUserMobile(identifier);
+
+      const storageKey = `quickop_profile_${identifier}`;
+      const existing = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      localStorage.setItem(storageKey, JSON.stringify({
+        ...existing,
+        name: user.displayName || existing.name || "",
+        email: user.email || existing.email || ""
+      }));
+
+      setForm((prev) => ({
+        ...prev,
+        patient_name: user.displayName || prev.patient_name,
+        mobile: identifier
+      }));
+      setStep("LOCATION");
+    } catch (err) {
+      setAuthError(err.message || "Google Sign-In failed.");
+    }
   };
 
   const handleLogout = () => {
@@ -319,7 +335,6 @@ export default function App() {
       const res = await axios.post(`${API_URL}/book-op`, { ...checkoutContext.payload, payment_id: txnId });
       setBookingResult({ ...res.data, payment_id: txnId, method: methodLabel });
 
-      // Save latest Patient ID & Name to user profile automatically
       const storageKey = `quickop_profile_${userMobile}`;
       const existing = JSON.parse(localStorage.getItem(storageKey) || "{}");
       localStorage.setItem(storageKey, JSON.stringify({
@@ -332,17 +347,17 @@ export default function App() {
       if (serviceTab === "PHARMACY") setCart({});
       setStep("SUCCESS");
     } catch {
-      alert("Error saving booking. Make sure your Python backend is running!");
+      alert("Error saving booking. Please check your connection!");
     }
     setLoading(false);
   };
 
   const headerTheme =
-    serviceTab === "PHARMACY" || step === "PHARMACY_CART"
+    serviceTab === "PHARMACY" || step === "PHARMACY_CART" || step === "RIDER"
       ? "from-emerald-600 to-teal-600"
       : serviceTab === "LABS"
       ? "from-indigo-600 to-violet-600"
-      : step === "PROFILE"
+      : step === "PROFILE" || step === "PARTNER"
       ? "from-gray-900 to-slate-800"
       : "from-orange-600 to-amber-600";
 
@@ -350,7 +365,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-100 flex justify-center font-sans">
       <div className={`w-full ${step === "ADMIN" ? "max-w-3xl" : "max-w-md"} bg-white min-h-screen shadow-2xl flex flex-col transition-all duration-300`}>
         
-                {/* LOGIN */}
+        {/* LOGIN */}
         {step === "LOGIN" && (
           <div className="flex-1 flex flex-col justify-between p-6 bg-gradient-to-br from-orange-600 via-orange-500 to-amber-500 text-white">
             <div className="mt-10 animate-slide-up">
@@ -364,82 +379,41 @@ export default function App() {
             </div>
 
             <div className="bg-white text-gray-900 p-6 rounded-3xl shadow-2xl space-y-4 animate-pop-in">
-              <h2 className="font-extrabold text-lg">
-                {otpSent ? "Verify 6-Digit SMS OTP" : "Login or Sign Up"}
-              </h2>
-
+              <h2 className="font-extrabold text-lg">{otpSent ? "Verify 6-Digit SMS OTP" : "Login or Sign Up"}</h2>
               {!otpSent ? (
                 <form onSubmit={handleSendOtp} className="space-y-3">
                   <div className="flex items-center border-2 border-gray-200 focus-within:border-orange-500 rounded-2xl px-3.5 py-3 bg-gray-50">
                     <Phone size={18} className="text-orange-500 mr-2" />
                     <span className="text-sm font-extrabold text-gray-700 mr-2">+91</span>
-                    <input
-                      required
-                      type="tel"
-                      maxLength={10}
-                      placeholder="Enter 10-digit mobile"
-                      value={loginPhone}
-                      onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, ""))}
-                      className="bg-transparent flex-1 text-sm focus:outline-none font-bold"
-                    />
+                    <input required type="tel" maxLength={10} placeholder="Enter 10-digit mobile" value={loginPhone} onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, ""))} className="bg-transparent flex-1 text-sm focus:outline-none font-bold" />
                   </div>
                   <div id="recaptcha-container"></div>
                   {authError && <p className="text-red-600 text-xs font-medium">{authError}</p>}
-                  <button
-                    disabled={sendingOtp}
-                    type="submit"
-                    className="w-full py-3.5 bg-orange-600 hover:bg-orange-700 active:scale-95 transition-all text-white font-extrabold rounded-2xl shadow-lg"
-                  >
+                  <button disabled={sendingOtp} type="submit" className="w-full py-3.5 bg-orange-600 hover:bg-orange-700 active:scale-95 transition-all text-white font-extrabold rounded-2xl shadow-lg">
                     {sendingOtp ? "Sending SMS..." : "Get SMS OTP →"}
                   </button>
                 </form>
               ) : (
                 <form onSubmit={handleVerifyOtp} className="space-y-3">
-                  <p className="text-xs text-gray-500">
-                    Sent to <strong>+91 {loginPhone}</strong>{" "}
-                    <button
-                      type="button"
-                      onClick={() => setOtpSent(false)}
-                      className="text-orange-600 font-bold underline ml-1"
-                    >
-                      Change
-                    </button>
-                  </p>
+                  <p className="text-xs text-gray-500">Sent to <strong>+91 {loginPhone}</strong> <button type="button" onClick={() => setOtpSent(false)} className="text-orange-600 font-bold underline ml-1">Change</button></p>
                   <div className="flex items-center border-2 border-orange-400 rounded-2xl px-3.5 py-3 bg-orange-50/40">
                     <ShieldCheck size={20} className="text-orange-600 mr-2" />
-                    <input
-                      required
-                      type="text"
-                      maxLength={6}
-                      placeholder="• • • • • •"
-                      value={otpInput}
-                      onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
-                      className="bg-transparent flex-1 text-lg tracking-[0.35em] font-extrabold focus:outline-none"
-                    />
+                    <input required type="text" maxLength={6} placeholder="• • • • • •" value={otpInput} onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))} className="bg-transparent flex-1 text-lg tracking-[0.35em] font-extrabold focus:outline-none" />
                   </div>
                   {authError && <p className="text-red-600 text-xs font-medium">{authError}</p>}
-                  <button
-                    disabled={verifyingOtp}
-                    type="submit"
-                    className="w-full py-3.5 bg-orange-600 hover:bg-orange-700 active:scale-95 transition-all text-white font-extrabold rounded-2xl shadow-lg"
-                  >
+                  <button disabled={verifyingOtp} type="submit" className="w-full py-3.5 bg-orange-600 hover:bg-orange-700 active:scale-95 transition-all text-white font-extrabold rounded-2xl shadow-lg">
                     {verifyingOtp ? "Verifying..." : "Verify & Enter App"}
                   </button>
                 </form>
               )}
 
-              {/* Divider + Continue with Google Button */}
               <div className="relative flex py-1 items-center">
                 <div className="flex-grow border-t border-gray-200"></div>
                 <span className="flex-shrink mx-3 text-gray-400 text-xs font-bold uppercase">OR</span>
                 <div className="flex-grow border-t border-gray-200"></div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                className="w-full py-3 bg-white border-2 border-gray-200 hover:bg-gray-50 active:scale-95 transition-all text-gray-800 font-extrabold text-sm rounded-2xl shadow-sm flex items-center justify-center gap-2.5"
-              >
+              <button type="button" onClick={handleGoogleLogin} className="w-full py-3 bg-white border-2 border-gray-200 hover:bg-gray-50 active:scale-95 transition-all text-gray-800 font-extrabold text-sm rounded-2xl shadow-sm flex items-center justify-center gap-2.5">
                 <svg className="w-5 h-5" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
                   <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
@@ -451,7 +425,6 @@ export default function App() {
             </div>
           </div>
         )}
-
 
         {/* LOCATION */}
         {step === "LOCATION" && (
@@ -483,30 +456,35 @@ export default function App() {
           <>
             <div className={`bg-gradient-to-r ${headerTheme} text-white p-4 sticky top-0 z-20 shadow-lg transition-all duration-500`}>
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                   {step !== "HOME" && (
                     <button onClick={() => setStep("HOME")} className="p-1.5 bg-white/20 hover:bg-white/30 active:scale-90 rounded-full">
                       <ArrowLeft size={18} />
                     </button>
                   )}
                   <div>
-                    <h1 className="font-extrabold text-lg flex items-center gap-1.5">
-                      QuickOP Care <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold">LIVE</span>
+                    <h1 className="font-extrabold text-base flex items-center gap-1.5">
+                      QuickOP Care <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded-full font-bold">LIVE</span>
                     </h1>
-                    <button onClick={() => setStep("LOCATION")} className="text-xs text-white/90 flex items-center gap-1 hover:underline mt-0.5">
-                      <MapPin size={12} /> {areaName} • +91 {userMobile}
+                    <button onClick={() => setStep("LOCATION")} className="text-[11px] text-white/90 flex items-center gap-1 hover:underline">
+                      <MapPin size={11} /> {areaName}
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <button onClick={() => setStep("PROFILE")} title="My Account & History" className="p-2 bg-white/20 hover:bg-white/30 active:scale-90 rounded-xl">
-                    <User size={15} />
+
+                {/* 3-Sided Marketplace Role Switcher */}
+                <div className="flex items-center gap-1">
+                  <button onClick={() => { setStep("PARTNER"); fetchAdminBookings(); }} className="text-[10px] bg-white/20 hover:bg-white/30 text-white font-extrabold px-2 py-1.5 rounded-xl">
+                    🏥 Partner
                   </button>
-                  <button onClick={() => { setStep("ADMIN"); if (adminUnlocked) fetchAdminBookings(); }} className="text-xs bg-gray-900/90 hover:bg-gray-900 active:scale-95 text-white font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 shadow">
-                    <LayoutDashboard size={13} /> Reception
+                  <button onClick={() => { setStep("RIDER"); fetchAdminBookings(); }} className="text-[10px] bg-white/20 hover:bg-white/30 text-white font-extrabold px-2 py-1.5 rounded-xl">
+                    🛵 Rider
                   </button>
-                  <button onClick={handleLogout} title="Logout" className="p-2 bg-white/20 hover:bg-white/30 active:scale-90 rounded-xl">
-                    <LogOut size={15} />
+                  <button onClick={() => { setStep("ADMIN"); if (adminUnlocked) fetchAdminBookings(); }} className="text-[10px] bg-gray-900/90 hover:bg-gray-900 text-white font-bold px-2 py-1.5 rounded-xl flex items-center gap-1">
+                    <LayoutDashboard size={12} /> Admin
+                  </button>
+                  <button onClick={handleLogout} title="Logout" className="p-1.5 bg-white/20 hover:bg-white/30 rounded-xl">
+                    <LogOut size={14} />
                   </button>
                 </div>
               </div>
@@ -555,7 +533,9 @@ export default function App() {
                       <p className="font-extrabold text-sm mt-1">Book VIP Priority OP Slot</p>
                       <p className="text-[11px] text-orange-100">Walk straight into doctor consultation</p>
                     </div>
-                    <Zap size={28} className="text-yellow-200 shrink-0" />
+                    <button onClick={() => setStep("EXISTING")} className="bg-white text-orange-700 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl shadow shrink-0">
+                      Track OP / Order
+                    </button>
                   </div>
 
                   <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
@@ -620,8 +600,8 @@ export default function App() {
                       <p className="text-xs font-extrabold flex items-center gap-1"><Sparkles size={14} /> QuickOP Instamart Pharmacy</p>
                       <p className="text-[11px] text-emerald-100 mt-0.5">100% Genuine Medicines • 20-Min Doorstep Delivery</p>
                     </div>
-                    <button onClick={() => setStep("PROFILE")} className="bg-white text-emerald-800 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl shadow">
-                      My Orders
+                    <button onClick={() => setStep("EXISTING")} className="bg-white text-emerald-800 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl shadow">
+                      Live Track
                     </button>
                   </div>
 
@@ -664,13 +644,13 @@ export default function App() {
                 </div>
               )}
 
-              {/* DEDICATED PHARMACY CART & PAST ORDERS */}
+              {/* DEDICATED PHARMACY CART */}
               {step === "PHARMACY_CART" && (
                 <div className="space-y-4 animate-slide-up">
                   <div className="flex justify-between items-center">
                     <h2 className="font-extrabold text-lg text-gray-900">Your Pharmacy Cart</h2>
-                    <button onClick={() => setStep("PROFILE")} className="text-xs font-extrabold text-emerald-700 underline">
-                      View Past Orders →
+                    <button onClick={() => setStep("EXISTING")} className="text-xs font-extrabold text-emerald-700 underline">
+                      Track Active Order →
                     </button>
                   </div>
 
@@ -678,10 +658,7 @@ export default function App() {
                     <div className="border-2 border-dashed rounded-3xl p-8 text-center space-y-3">
                       <ShoppingBag size={36} className="mx-auto text-gray-300" />
                       <p className="text-sm font-bold text-gray-600">Your medicine cart is empty</p>
-                      <button
-                        onClick={() => { setServiceTab("PHARMACY"); setStep("HOME"); }}
-                        className="px-5 py-2.5 bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow"
-                      >
+                      <button onClick={() => { setServiceTab("PHARMACY"); setStep("HOME"); }} className="px-5 py-2.5 bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow">
                         Browse Medicines
                       </button>
                     </div>
@@ -759,12 +736,8 @@ export default function App() {
               {/* USER PROFILE & OP / PHARMACY HISTORY */}
               {step === "PROFILE" && (
                 <ProfileView
-                  apiUrl={API_URL}
-                  userMobile={userMobile}
-                  areaName={areaName}
-                  cartCount={cartTotalCount}
-                  onOpenCart={() => setStep("PHARMACY_CART")}
-                  onLogout={handleLogout}
+                  apiUrl={API_URL} userMobile={userMobile} areaName={areaName}
+                  cartCount={cartTotalCount} onOpenCart={() => setStep("PHARMACY_CART")} onLogout={handleLogout}
                 />
               )}
 
@@ -783,7 +756,7 @@ export default function App() {
                 />
               )}
 
-              {/* PAYMENT, SUCCESS, TRACK & ADMIN SUB-VIEWS */}
+              {/* PAYMENT, SUCCESS, LIVE TRACKER, PARTNER, RIDER & ADMIN */}
               {step === "PAYMENT" && (
                 <PaymentView checkoutContext={checkoutContext} loading={loading} onConfirmPay={handlePaymentAndBook} />
               )}
@@ -791,6 +764,12 @@ export default function App() {
                 <SuccessView serviceTab={serviceTab} bookingResult={bookingResult} onGoHome={() => setStep("HOME")} />
               )}
               {step === "EXISTING" && <TrackView apiUrl={API_URL} />}
+              {step === "PARTNER" && (
+                <HospitalPartnerPortal apiUrl={API_URL} allBookings={allBookings} onRefresh={fetchAdminBookings} />
+              )}
+              {step === "RIDER" && (
+                <DeliveryRiderPortal apiUrl={API_URL} allBookings={allBookings} onRefresh={fetchAdminBookings} />
+              )}
               {step === "ADMIN" && (
                 <AdminView
                   apiUrl={API_URL} adminUnlocked={adminUnlocked} setAdminUnlocked={setAdminUnlocked}

@@ -1,0 +1,444 @@
+import React, { useState } from "react";
+import axios from "axios";
+import {
+  Bell, CheckCircle2, Clock, PackageCheck, Printer, Bike, MapPin,
+  Phone, Navigation, Wallet, KeyRound, ShieldAlert, RefreshCw
+} from "lucide-react";
+
+// ==========================================
+// 2. HOSPITAL & PHARMACY PARTNER APP
+// ==========================================
+export function HospitalPartnerPortal({ apiUrl, allBookings, onRefresh }) {
+  const [partnerTab, setPartnerTab] = useState("NEW"); // NEW | PREPARING | READY | COMPLETED
+  const [prepInput, setPrepInput] = useState("15 mins");
+  const [updatingId, setUpdatingId] = useState("");
+
+  const changeStatus = async (patientId, nextStatus, extra = {}) => {
+    setUpdatingId(patientId);
+    try {
+      await axios.post(`${apiUrl}/orders/${patientId}/status`, {
+        order_status: nextStatus,
+        ...extra,
+      });
+      await onRefresh();
+    } catch {
+      alert("Failed to update status. Please try again.");
+    }
+    setUpdatingId("");
+  };
+
+  const newOrders = allBookings.filter((b) => (b.Order_Status || "PLACED") === "PLACED");
+  const prepOrders = allBookings.filter((b) => b.Order_Status === "ACCEPTED");
+  const readyOrders = allBookings.filter((b) => ["READY_FOR_PICKUP", "PICKED_UP"].includes(b.Order_Status));
+  const completedOrders = allBookings.filter((b) => b.Order_Status === "DELIVERED");
+
+  const activeList =
+    partnerTab === "NEW"
+      ? newOrders
+      : partnerTab === "PREPARING"
+      ? prepOrders
+      : partnerTab === "READY"
+      ? readyOrders
+      : completedOrders;
+
+  return (
+    <div className="space-y-4 animate-slide-up">
+      {/* Partner Header Banner */}
+      <div className="bg-gradient-to-r from-slate-900 to-gray-800 text-white p-4 rounded-3xl shadow-lg flex justify-between items-center">
+        <div>
+          <span className="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full">
+            ● Partner Terminal Online
+          </span>
+          <h2 className="font-extrabold text-lg mt-1">Hospital & Pharmacy Partner</h2>
+          <p className="text-xs text-gray-300">Accept OPs/Orders, Print Token/KOT & Share Pickup OTP</p>
+        </div>
+        <button
+          onClick={onRefresh}
+          className="p-2.5 bg-white/10 hover:bg-white/20 active:scale-90 rounded-2xl transition"
+          title="Refresh Orders"
+        >
+          <RefreshCw size={18} />
+        </button>
+      </div>
+
+      {/* Swiggy Partner 4-Stage Tabs */}
+      <div className="grid grid-cols-4 gap-1.5 bg-gray-100 p-1.5 rounded-2xl text-xs font-extrabold">
+        <button
+          onClick={() => setPartnerTab("NEW")}
+          className={`py-2 rounded-xl transition relative ${
+            partnerTab === "NEW" ? "bg-orange-600 text-white shadow" : "text-gray-600"
+          }`}
+        >
+          New ({newOrders.length})
+          {newOrders.length > 0 && (
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></span>
+          )}
+        </button>
+        <button
+          onClick={() => setPartnerTab("PREPARING")}
+          className={`py-2 rounded-xl transition ${
+            partnerTab === "PREPARING" ? "bg-amber-600 text-white shadow" : "text-gray-600"
+          }`}
+        >
+          Prep/Queue ({prepOrders.length})
+        </button>
+        <button
+          onClick={() => setPartnerTab("READY")}
+          className={`py-2 rounded-xl transition ${
+            partnerTab === "READY" ? "bg-indigo-600 text-white shadow" : "text-gray-600"
+          }`}
+        >
+          Pickup ({readyOrders.length})
+        </button>
+        <button
+          onClick={() => setPartnerTab("COMPLETED")}
+          className={`py-2 rounded-xl transition ${
+            partnerTab === "COMPLETED" ? "bg-green-600 text-white shadow" : "text-gray-600"
+          }`}
+        >
+          Done ({completedOrders.length})
+        </button>
+      </div>
+
+      {/* Order Cards */}
+      {activeList.length === 0 ? (
+        <div className="border-2 border-dashed rounded-3xl p-8 text-center text-gray-400 text-sm">
+          No orders in this stage right now.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {activeList.map((order, idx) => (
+            <div key={idx} className="border-2 border-gray-100 bg-white p-4 rounded-3xl shadow-sm space-y-3">
+              <div className="flex justify-between items-start">
+                <div>
+                  <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">
+                    {order.OP_Type} • {order.Patient_ID}
+                  </span>
+                  <h3 className="font-extrabold text-base text-gray-900 mt-1">
+                    {order.Patient_Name} ({order.Age}y)
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    📞 {order.Mobile} • 📍 {order.Place}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-gray-400">Payout</p>
+                  <p className="text-lg font-extrabold text-green-700">₹{order.Amount_Paid}</p>
+                </div>
+              </div>
+
+              {/* Ticket / KOT Details */}
+              <div className="bg-amber-50/70 border border-amber-200/80 p-3 rounded-2xl text-xs space-y-1">
+                <div className="flex justify-between font-bold text-amber-900">
+                  <span>🏥 {order.Hospital}</span>
+                  <span>⏰ {order.Slot}</span>
+                </div>
+                <p className="text-gray-800 font-semibold">📋 {order.Problem}</p>
+              </div>
+
+              {/* STAGE 1: NEW ORDER -> ACCEPT & SET PREP / TOKEN TIME */}
+              {(order.Order_Status || "PLACED") === "PLACED" && (
+                <div className="pt-2 border-t flex items-center gap-2">
+                  <select
+                    value={prepInput}
+                    onChange={(e) => setPrepInput(e.target.value)}
+                    className="p-2.5 border rounded-xl text-xs font-bold bg-gray-50"
+                  >
+                    <option value="10 mins">10 mins</option>
+                    <option value="15 mins">15 mins</option>
+                    <option value="20 mins">20 mins</option>
+                    <option value="30 mins">30 mins</option>
+                  </select>
+                  <button
+                    disabled={updatingId === order.Patient_ID}
+                    onClick={() => changeStatus(order.Patient_ID, "ACCEPTED", { prep_time: prepInput })}
+                    className="flex-1 py-2.5 bg-green-600 hover:bg-green-700 active:scale-95 transition text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow"
+                  >
+                    <Bell size={15} /> Accept & Print Token/KOT
+                  </button>
+                </div>
+              )}
+
+              {/* STAGE 2: PREPARING / IN QUEUE -> MARK READY & SHOW 4-DIGIT PICKUP OTP */}
+              {order.Order_Status === "ACCEPTED" && (
+                <div className="pt-2 border-t space-y-2.5">
+                  <div className="flex justify-between items-center text-xs bg-gray-900 text-white px-3.5 py-2.5 rounded-xl">
+                    <span className="flex items-center gap-1.5 font-bold">
+                      <Printer size={14} className="text-amber-400" /> KOT / Token Printed ({order.Prep_Time})
+                    </span>
+                    <span className="font-extrabold text-amber-300">
+                      Pickup OTP: {order.Pickup_OTP || "4821"}
+                    </span>
+                  </div>
+                  <button
+                    disabled={updatingId === order.Patient_ID}
+                    onClick={() => changeStatus(order.Patient_ID, "READY_FOR_PICKUP")}
+                    className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow"
+                  >
+                    <PackageCheck size={15} />
+                    {order.OP_Type === "Pharmacy" ? "Mark Medicines Packed & Ready" : "Mark Ready / Consultation Done"}
+                  </button>
+                </div>
+              )}
+
+              {/* STAGE 3: READY FOR PICKUP -> SHARE 4-DIGIT OTP WITH RIDER */}
+              {["READY_FOR_PICKUP", "PICKED_UP"].includes(order.Order_Status) && (
+                <div className="pt-2 border-t bg-indigo-50 p-3 rounded-2xl flex justify-between items-center">
+                  <div>
+                    <p className="text-[11px] font-bold text-indigo-900">
+                      {order.Rider_Name ? `Rider: ${order.Rider_Name} (${order.Rider_Phone})` : "Waiting for Rider Pickup"}
+                    </p>
+                    <p className="text-[10px] text-indigo-700">Verify 4-digit OTP before handing over</p>
+                  </div>
+                  <div className="bg-indigo-600 text-white px-3 py-1.5 rounded-xl text-center">
+                    <p className="text-[9px] uppercase font-bold">Pickup OTP</p>
+                    <p className="text-base font-extrabold tracking-widest">{order.Pickup_OTP || "4821"}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* STAGE 4: COMPLETED */}
+              {order.Order_Status === "DELIVERED" && (
+                <div className="pt-2 border-t flex items-center justify-between text-xs font-extrabold text-green-700">
+                  <span className="flex items-center gap-1"><CheckCircle2 size={15} /> Dispatched & Completed</span>
+                  <span>Txn: {order.Payment_ID}</span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// 3. DELIVERY & LAB RIDER PARTNER APP
+// ==========================================
+export function DeliveryRiderPortal({ apiUrl, allBookings, onRefresh }) {
+  const [isOnline, setIsOnline] = useState(true);
+  const [riderName, setRiderName] = useState("Ravi Kumar");
+  const [riderPhone, setRiderPhone] = useState("9848012345");
+  const [otpInputs, setOtpInputs] = useState({});
+  const [updatingId, setUpdatingId] = useState("");
+
+  // Rider sees Pharmacy & Home Lab orders that are accepted/ready/picked up
+  const availablePings = allBookings.filter(
+    (b) =>
+      ["Pharmacy", "Lab Test"].includes(b.OP_Type) &&
+      ["ACCEPTED", "READY_FOR_PICKUP"].includes(b.Order_Status) &&
+      !b.Rider_Name
+  );
+
+  const myActiveTasks = allBookings.filter(
+    (b) =>
+      b.Rider_Name === riderName &&
+      ["ACCEPTED", "READY_FOR_PICKUP", "PICKED_UP"].includes(b.Order_Status)
+  );
+
+  const completedDeliveries = allBookings.filter(
+    (b) => b.Rider_Name === riderName && b.Order_Status === "DELIVERED"
+  );
+
+  const totalEarnings = completedDeliveries.reduce(
+    (sum, b) => sum + (Number(b.Rider_Earning) || 55),
+    0
+  );
+
+  const handleRiderAction = async (patientId, nextStatus, extra = {}) => {
+    setUpdatingId(patientId);
+    try {
+      await axios.post(`${apiUrl}/orders/${patientId}/status`, {
+        order_status: nextStatus,
+        ...extra,
+      });
+      await onRefresh();
+    } catch {
+      alert("Action failed. Check connection.");
+    }
+    setUpdatingId("");
+  };
+
+  const openMapsNavigation = (destination) => {
+    const base = "https://" + "google.com";
+    window.open(`${base}/maps/search/?api=1&query=${encodeURIComponent(destination + ", Kakinada")}`, "_blank");
+  };
+
+  return (
+    <div className="space-y-4 animate-slide-up">
+      {/* Rider Online/Offline & Wallet Card */}
+      <div className="bg-gradient-to-r from-emerald-700 to-teal-700 text-white p-4 rounded-3xl shadow-lg space-y-3">
+        <div className="flex justify-between items-center">
+          <div className="flex items-center gap-2.5">
+            <div className="w-11 h-11 bg-white/20 rounded-2xl flex items-center justify-center">
+              <Bike size={24} />
+            </div>
+            <div>
+              <h2 className="font-extrabold text-base">{riderName}</h2>
+              <p className="text-xs text-emerald-100">QuickOP Fleet Partner • Kakinada</p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setIsOnline(!isOnline)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition shadow ${
+              isOnline ? "bg-white text-emerald-800" : "bg-red-500 text-white"
+            }`}
+          >
+            {isOnline ? "● ONLINE" : "○ OFFLINE"}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/15">
+          <div className="bg-black/20 p-2.5 rounded-2xl">
+            <p className="text-[10px] text-emerald-100 font-bold flex items-center gap-1">
+              <Wallet size={12} /> Today's Earnings
+            </p>
+            <p className="text-xl font-extrabold mt-0.5">₹{totalEarnings}</p>
+          </div>
+          <div className="bg-black/20 p-2.5 rounded-2xl">
+            <p className="text-[10px] text-emerald-100 font-bold">Completed Trips</p>
+            <p className="text-xl font-extrabold mt-0.5">{completedDeliveries.length}</p>
+          </div>
+        </div>
+      </div>
+
+      {!isOnline ? (
+        <div className="border-2 border-dashed rounded-3xl p-8 text-center space-y-2">
+          <p className="font-extrabold text-gray-700">You are currently Offline</p>
+          <p className="text-xs text-gray-500">Go Online to receive Pharmacy & Home Lab Sample delivery pings.</p>
+        </div>
+      ) : (
+        <>
+          {/* ACTIVE ASSIGNED DELIVERIES (STAGE 3 & 4) */}
+          {myActiveTasks.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="font-extrabold text-sm text-gray-900">Active Delivery Task</h3>
+              {myActiveTasks.map((task, i) => {
+                const isPickedUp = task.Order_Status === "PICKED_UP";
+                const enteredOtp = otpInputs[task.Patient_ID] || "";
+                const expectedOtp = String(isPickedUp ? task.Delivery_OTP || "1234" : task.Pickup_OTP || "4821");
+
+                return (
+                  <div key={i} className="border-2 border-emerald-500 bg-emerald-50/30 p-4 rounded-3xl shadow-md space-y-3">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <span className="text-[10px] font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">
+                          {isPickedUp ? "STAGE 4: OUT FOR DELIVERY" : "STAGE 3: HEADING TO PICKUP"}
+                        </span>
+                        <h4 className="font-extrabold text-base text-gray-900 mt-1">{task.Patient_Name}</h4>
+                        <p className="text-xs text-gray-600">📍 Drop: {task.Place}</p>
+                      </div>
+                      <span className="font-extrabold text-base text-emerald-700">+₹{task.Rider_Earning || 55}</span>
+                    </div>
+
+                    <p className="text-xs bg-white p-2.5 rounded-xl border font-medium text-gray-700">
+                      {task.Problem}
+                    </p>
+
+                    {/* Navigation & Call Buttons */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => openMapsNavigation(isPickedUp ? task.Place : task.Hospital)}
+                        className="py-2.5 bg-blue-600 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow"
+                      >
+                        <Navigation size={14} /> Google Maps Nav
+                      </button>
+                      <a
+                        href={`tel:${task.Mobile}`}
+                        className="py-2.5 bg-gray-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow"
+                      >
+                        <Phone size={14} /> Call Customer
+                      </a>
+                    </div>
+
+                    {/* 4-Digit OTP Verification Box */}
+                    <div className="bg-white p-3 rounded-2xl border space-y-2">
+                      <label className="text-[11px] font-extrabold text-gray-700 flex items-center gap-1">
+                        <KeyRound size={13} className="text-orange-600" />
+                        {isPickedUp
+                          ? `Enter Customer 4-Digit Delivery OTP (Hint: ${expectedOtp})`
+                          : `Enter Pharmacy/Lab 4-Digit Pickup OTP (Hint: ${expectedOtp})`}
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          maxLength={4}
+                          placeholder="4-digit OTP"
+                          value={enteredOtp}
+                          onChange={(e) =>
+                            setOtpInputs({ ...otpInputs, [task.Patient_ID]: e.target.value.replace(/\D/g, "") })
+                          }
+                          className="w-28 p-2.5 border rounded-xl text-center font-extrabold tracking-widest text-sm"
+                        />
+                        <button
+                          disabled={updatingId === task.Patient_ID}
+                          onClick={() => {
+                            if (enteredOtp !== expectedOtp) {
+                              alert(`Invalid OTP! Ask ${isPickedUp ? "Customer" : "Partner"} for code: ${expectedOtp}`);
+                              return;
+                            }
+                            handleRiderAction(task.Patient_ID, isPickedUp ? "DELIVERED" : "PICKED_UP");
+                          }}
+                          className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition text-white font-extrabold text-xs rounded-xl shadow"
+                        >
+                          {isPickedUp ? "Swipe / Confirm Delivered ✓" : "Verify & Picked Up →"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* NEW RIDER PINGS (STAGE 2) */}
+          <div className="space-y-2.5">
+            <div className="flex justify-between items-center">
+              <h3 className="font-extrabold text-sm text-gray-900">New Delivery Requests ({availablePings.length})</h3>
+              <button onClick={onRefresh} className="text-xs font-bold text-emerald-700 underline">
+                Refresh Pings
+              </button>
+            </div>
+
+            {availablePings.length === 0 ? (
+              <div className="border rounded-2xl p-6 text-center text-xs text-gray-400">
+                Scanning Kakinada for new Pharmacy & Home Lab pickup requests...
+              </div>
+            ) : (
+              availablePings.map((ping, idx) => (
+                <div key={idx} className="border-2 border-orange-200 bg-orange-50/40 p-4 rounded-3xl space-y-2.5">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <span className="text-[10px] font-extrabold bg-orange-600 text-white px-2.5 py-0.5 rounded-full animate-pulse">
+                        NEW PING • {ping.OP_Type}
+                      </span>
+                      <h4 className="font-extrabold text-sm text-gray-900 mt-1">Pickup: {ping.Hospital}</h4>
+                      <p className="text-xs text-gray-600">Drop: {ping.Place}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-gray-500">Est. Earning</p>
+                      <p className="text-lg font-extrabold text-emerald-700">₹{ping.Rider_Earning || 55}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    disabled={updatingId === ping.Patient_ID}
+                    onClick={() =>
+                      handleRiderAction(ping.Patient_ID, ping.Order_Status, {
+                        rider_name: riderName,
+                        rider_phone: riderPhone,
+                      })
+                    }
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition text-white font-extrabold text-xs rounded-2xl shadow"
+                  >
+                    Accept Delivery Request →
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
