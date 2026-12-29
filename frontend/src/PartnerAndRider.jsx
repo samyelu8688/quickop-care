@@ -1,9 +1,9 @@
-import axios from "axios";
 import React, { useState, useEffect, useRef } from "react";
+import axios from "axios";
 import { playAlertTone } from "./soundAlerts";
 import {
   Bell, CheckCircle2, PackageCheck, Printer, Bike, Phone, Navigation,
-  Wallet, KeyRound, RefreshCw, Lock, FileText, Upload, Eye
+  Wallet, KeyRound, RefreshCw, Lock, FileText, Upload, Eye, Volume2
 } from "lucide-react";
 
 const PARTNER_PIN = "2222";
@@ -12,7 +12,7 @@ const RIDER_PIN = "3333";
 // ==========================================
 // 2. HOSPITAL & PHARMACY PARTNER APP (PIN: 2222)
 // ==========================================
-export function HospitalPartnerPortal({ apiUrl, allBookings, onRefresh }) {
+export function HospitalPartnerPortal({ apiUrl, allBookings = [], onRefresh }) {
   const [unlocked, setUnlocked] = useState(false);
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState("");
@@ -21,9 +21,31 @@ export function HospitalPartnerPortal({ apiUrl, allBookings, onRefresh }) {
   const [prepInput, setPrepInput] = useState("15 mins");
   const [updatingId, setUpdatingId] = useState("");
 
-  // Digital Prescription / Lab Report state per Patient_ID
   const [rxNotes, setRxNotes] = useState({});
   const [rxDocs, setRxDocs] = useState({});
+
+  const newOrders = allBookings.filter((b) => (b.Order_Status || "PLACED") === "PLACED");
+  const prepOrders = allBookings.filter((b) => b.Order_Status === "ACCEPTED");
+  const readyOrders = allBookings.filter((b) => ["READY_FOR_PICKUP", "PICKED_UP"].includes(b.Order_Status));
+  const completedOrders = allBookings.filter((b) => b.Order_Status === "DELIVERED");
+
+  // All hooks placed BEFORE any conditional return!
+  const prevNewCount = useRef(newOrders.length);
+
+  useEffect(() => {
+    if (!unlocked) return;
+    const interval = setInterval(() => {
+      onRefresh();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [unlocked]);
+
+  useEffect(() => {
+    if (unlocked && newOrders.length > prevNewCount.current) {
+      playAlertTone("ORDER");
+    }
+    prevNewCount.current = newOrders.length;
+  }, [newOrders.length, unlocked]);
 
   const handleUnlock = (e) => {
     e.preventDefault();
@@ -93,28 +115,6 @@ export function HospitalPartnerPortal({ apiUrl, allBookings, onRefresh }) {
     setUpdatingId("");
   };
 
-  const newOrders = allBookings.filter((b) => (b.Order_Status || "PLACED") === "PLACED");
-  const prevNewCount = useRef(newOrders.length);
-
-useEffect(() => {
-  if (!unlocked) return;
-  const interval = setInterval(() => {
-    onRefresh();
-  }, 5000);
-  return () => clearInterval(interval);
-}, [unlocked]);
-
-useEffect(() => {
-  if (unlocked && newOrders.length > prevNewCount.current) {
-    playAlertTone("ORDER");
-  }
-  prevNewCount.current = newOrders.length;
-}, [newOrders.length, unlocked]);
-
-  const prepOrders = allBookings.filter((b) => b.Order_Status === "ACCEPTED");
-  const readyOrders = allBookings.filter((b) => ["READY_FOR_PICKUP", "PICKED_UP"].includes(b.Order_Status));
-  const completedOrders = allBookings.filter((b) => b.Order_Status === "DELIVERED");
-
   const activeList =
     partnerTab === "NEW"
       ? newOrders
@@ -129,14 +129,27 @@ useEffect(() => {
       <div className="bg-gradient-to-r from-slate-900 to-gray-800 text-white p-4 rounded-3xl shadow-lg flex justify-between items-center">
         <div>
           <span className="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full">
-            ● Partner Terminal Unlocked
+            ● Live Auto-Sync (5s)
           </span>
           <h2 className="font-extrabold text-lg mt-1">Hospital & Pharmacy Partner</h2>
-          <p className="text-xs text-gray-300">Accept OPs/Orders, Issue Digital Rx/Reports & Share Pickup OTP</p>
+          <p className="text-xs text-gray-300">Accept OPs/Orders, Issue Digital Rx & Share Pickup OTP</p>
         </div>
-        <button onClick={onRefresh} className="p-2.5 bg-white/10 hover:bg-white/20 active:scale-90 rounded-2xl transition" title="Refresh Orders">
-          <RefreshCw size={18} />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => playAlertTone("ORDER")}
+            className="p-2.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 active:scale-90 rounded-2xl transition"
+            title="Test Ringtone"
+          >
+            <Volume2 size={18} />
+          </button>
+          <button
+            onClick={onRefresh}
+            className="p-2.5 bg-white/10 hover:bg-white/20 active:scale-90 rounded-2xl transition"
+            title="Refresh Now"
+          >
+            <RefreshCw size={18} />
+          </button>
+        </div>
       </div>
 
       {/* 4-Stage Tabs */}
@@ -202,7 +215,6 @@ useEffect(() => {
                   )}
                 </div>
 
-                {/* STAGE 1: NEW ORDER -> ACCEPT */}
                 {(order.Order_Status || "PLACED") === "PLACED" && (
                   <div className="pt-2 border-t flex items-center gap-2">
                     <select value={prepInput} onChange={(e) => setPrepInput(e.target.value)} className="p-2.5 border rounded-xl text-xs font-bold bg-gray-50">
@@ -221,7 +233,6 @@ useEffect(() => {
                   </div>
                 )}
 
-                {/* STAGE 2: WRITE DIGITAL RX / UPLOAD LAB REPORT & MARK READY */}
                 {order.Order_Status === "ACCEPTED" && (
                   <div className="pt-2 border-t space-y-2.5">
                     <div className="flex justify-between items-center text-xs bg-gray-900 text-white px-3.5 py-2.5 rounded-xl">
@@ -231,7 +242,6 @@ useEffect(() => {
                       <span className="font-extrabold text-amber-300">Pickup OTP: {order.Pickup_OTP || "4821"}</span>
                     </div>
 
-                    {/* Digital Prescription / Report Input Box */}
                     <div className="bg-blue-50/70 border border-blue-200 p-3 rounded-2xl space-y-2">
                       <p className="text-[11px] font-extrabold text-blue-900 flex items-center gap-1">
                         <FileText size={13} /> Attach Digital Prescription / Lab Report for Patient
@@ -274,7 +284,6 @@ useEffect(() => {
                   </div>
                 )}
 
-                {/* STAGE 3: READY FOR PICKUP */}
                 {["READY_FOR_PICKUP", "PICKED_UP"].includes(order.Order_Status) && (
                   <div className="pt-2 border-t bg-indigo-50 p-3 rounded-2xl flex justify-between items-center">
                     <div>
@@ -290,7 +299,6 @@ useEffect(() => {
                   </div>
                 )}
 
-                {/* STAGE 4: COMPLETED */}
                 {order.Order_Status === "DELIVERED" && (
                   <div className="pt-2 border-t space-y-1.5 text-xs">
                     <div className="flex items-center justify-between font-extrabold text-green-700">
@@ -316,7 +324,7 @@ useEffect(() => {
 // ==========================================
 // 3. DELIVERY & LAB RIDER PARTNER APP (PIN: 3333)
 // ==========================================
-export function DeliveryRiderPortal({ apiUrl, allBookings, onRefresh }) {
+export function DeliveryRiderPortal({ apiUrl, allBookings = [], onRefresh }) {
   const [unlocked, setUnlocked] = useState(false);
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState("");
@@ -326,6 +334,41 @@ export function DeliveryRiderPortal({ apiUrl, allBookings, onRefresh }) {
   const [riderPhone] = useState("9848012345");
   const [otpInputs, setOtpInputs] = useState({});
   const [updatingId, setUpdatingId] = useState("");
+
+  const availablePings = allBookings.filter(
+    (b) =>
+      ["Pharmacy", "Lab Test"].includes(b.OP_Type) &&
+      ["ACCEPTED", "READY_FOR_PICKUP"].includes(b.Order_Status) &&
+      !b.Rider_Name
+  );
+
+  const myActiveTasks = allBookings.filter(
+    (b) =>
+      b.Rider_Name === riderName &&
+      ["ACCEPTED", "READY_FOR_PICKUP", "PICKED_UP"].includes(b.Order_Status)
+  );
+
+  const completedDeliveries = allBookings.filter(
+    (b) => b.Rider_Name === riderName && b.Order_Status === "DELIVERED"
+  );
+
+  // All hooks placed BEFORE any conditional return!
+  const prevPingCount = useRef(availablePings.length);
+
+  useEffect(() => {
+    if (!unlocked || !isOnline) return;
+    const interval = setInterval(() => {
+      onRefresh();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [unlocked, isOnline]);
+
+  useEffect(() => {
+    if (unlocked && isOnline && availablePings.length > prevPingCount.current) {
+      playAlertTone("PING");
+    }
+    prevPingCount.current = availablePings.length;
+  }, [availablePings.length, unlocked, isOnline]);
 
   const handleUnlock = (e) => {
     e.preventDefault();
@@ -367,39 +410,6 @@ export function DeliveryRiderPortal({ apiUrl, allBookings, onRefresh }) {
     );
   }
 
-  const availablePings = allBookings.filter(
-    (b) =>
-      ["Pharmacy", "Lab Test"].includes(b.OP_Type) &&
-      ["ACCEPTED", "READY_FOR_PICKUP"].includes(b.Order_Status) &&
-      !b.Rider_Name
-  );
-const prevPingCount = useRef(availablePings.length);
-
-useEffect(() => {
-  if (!unlocked || !isOnline) return;
-  const interval = setInterval(() => {
-    onRefresh();
-  }, 5000);
-  return () => clearInterval(interval);
-}, [unlocked, isOnline]);
-
-useEffect(() => {
-  if (unlocked && isOnline && availablePings.length > prevPingCount.current) {
-    playAlertTone("PING");
-  }
-  prevPingCount.current = availablePings.length;
-}, [availablePings.length, unlocked, isOnline]);
-
-  const myActiveTasks = allBookings.filter(
-    (b) =>
-      b.Rider_Name === riderName &&
-      ["ACCEPTED", "READY_FOR_PICKUP", "PICKED_UP"].includes(b.Order_Status)
-  );
-
-  const completedDeliveries = allBookings.filter(
-    (b) => b.Rider_Name === riderName && b.Order_Status === "DELIVERED"
-  );
-
   const totalEarnings = completedDeliveries.reduce(
     (sum, b) => sum + (Number(b.Rider_Earning) || 55),
     0
@@ -434,7 +444,7 @@ useEffect(() => {
             </div>
             <div>
               <h2 className="font-extrabold text-base">{riderName}</h2>
-              <p className="text-xs text-emerald-100">QuickOP Fleet Partner • Kakinada</p>
+              <p className="text-xs text-emerald-100">QuickOP Fleet • Auto-Ping Active (5s)</p>
             </div>
           </div>
 

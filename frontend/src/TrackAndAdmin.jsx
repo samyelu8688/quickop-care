@@ -1,7 +1,8 @@
-import axios from "axios";
-import { Lock, FileSpreadsheet } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
+import axios from "axios";
 import { playAlertTone } from "./soundAlerts";
+import { Lock, FileSpreadsheet } from "lucide-react";
+
 const ADMIN_PIN = "1234";
 
 export function TrackView({ apiUrl }) {
@@ -10,42 +11,25 @@ export function TrackView({ apiUrl }) {
   const [lookupError, setLookupError] = useState("");
   const prevStatusRef = useRef("");
 
-useEffect(() => {
-  if (!existingPatient?.Patient_ID) return;
+  useEffect(() => {
+    if (!existingPatient?.Patient_ID) return;
 
-  const interval = setInterval(async () => {
-    try {
-      const res = await axios.get(`${apiUrl}/patient/${existingPatient.Patient_ID}`);
-      const nextStatus = res.data.Order_Status || "PLACED";
-      if (prevStatusRef.current && prevStatusRef.current !== nextStatus) {
-        playAlertTone("SUCCESS");
+    const interval = setInterval(async () => {
+      try {
+        const res = await axios.get(`${apiUrl}/patient/${existingPatient.Patient_ID}`);
+        const nextStatus = res.data.Order_Status || "PLACED";
+        if (prevStatusRef.current && prevStatusRef.current !== nextStatus) {
+          playAlertTone("SUCCESS");
+        }
+        prevStatusRef.current = nextStatus;
+        setExistingPatient(res.data);
+      } catch {
+        // Keep current view on temporary network dip
       }
-      prevStatusRef.current = nextStatus;
-      setExistingPatient(res.data);
-    } catch {
-      // Keep current state on temporary network dip
-    }
-  }, 5000);
+    }, 5000);
 
-  return () => clearInterval(interval);
-}, [existingPatient?.Patient_ID, apiUrl]);
-
-  {existingPatient.Prescription_Notes && (
-  <div className="bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-950">
-    <strong>🩺 Doctor Rx / Lab Report:</strong> {existingPatient.Prescription_Notes}
-  </div>
-)}
-{existingPatient.Document_URL && (
-  <a
-    href={existingPatient.Document_URL}
-    target="_blank"
-    rel="noreferrer"
-    className="block text-center py-2 bg-blue-600 text-white font-extrabold text-xs rounded-xl"
-  >
-    📄 View / Download Attached Prescription or Report
-  </a>
-)}
-
+    return () => clearInterval(interval);
+  }, [existingPatient?.Patient_ID, apiUrl]);
 
   const handleLookup = async (e) => {
     e.preventDefault();
@@ -53,6 +37,7 @@ useEffect(() => {
     setExistingPatient(null);
     try {
       const res = await axios.get(`${apiUrl}/patient/${lookupId}`);
+      prevStatusRef.current = res.data.Order_Status || "PLACED";
       setExistingPatient(res.data);
     } catch {
       setLookupError("Booking / Patient ID not found.");
@@ -78,7 +63,13 @@ useEffect(() => {
 
   return (
     <div className="space-y-4 animate-slide-up">
-      <h2 className="font-extrabold text-lg text-gray-900">Live Swiggy-Style Order & OP Tracker</h2>
+      <div className="flex justify-between items-center">
+        <h2 className="font-extrabold text-lg text-gray-900">Live Order & OP Tracker</h2>
+        <span className="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+          ● Auto-Sync (5s)
+        </span>
+      </div>
+
       <form onSubmit={handleLookup} className="flex gap-2">
         <input
           required
@@ -148,12 +139,29 @@ useEffect(() => {
             )}
           </div>
 
-          {/* Summary Card */}
+          {/* Summary & Digital Prescription / Lab Report Card */}
           <div className="bg-gray-50 p-4 rounded-2xl border space-y-2 text-sm">
             <div className="flex justify-between"><span>Name:</span><strong>{existingPatient.Patient_Name}</strong></div>
             <div className="flex justify-between"><span>Details:</span><strong className="text-right max-w-[200px]">{existingPatient.Problem}</strong></div>
             <div className="flex justify-between"><span>Provider:</span><strong>{existingPatient.Hospital}</strong></div>
+            <div className="flex justify-between"><span>Slot:</span><strong>{existingPatient.Date} @ {existingPatient.Slot}</strong></div>
             <div className="flex justify-between"><span>Paid:</span><strong>₹{existingPatient.Amount_Paid}</strong></div>
+
+            {existingPatient.Prescription_Notes && (
+              <div className="bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-950 mt-2">
+                <strong>🩺 Doctor Rx / Lab Report:</strong> {existingPatient.Prescription_Notes}
+              </div>
+            )}
+            {existingPatient.Document_URL && (
+              <a
+                href={existingPatient.Document_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="block text-center py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl mt-2"
+              >
+                📄 View / Download Attached Prescription or Report
+              </a>
+            )}
           </div>
         </div>
       )}
@@ -161,8 +169,7 @@ useEffect(() => {
   );
 }
 
-
-export function AdminView({ apiUrl, adminUnlocked, setAdminUnlocked, allBookings, fetchAdminBookings }) {
+export function AdminView({ apiUrl, adminUnlocked, setAdminUnlocked, allBookings = [], fetchAdminBookings }) {
   const [pinInput, setPinInput] = useState("");
   const [adminError, setAdminError] = useState("");
   const [adminFilter, setAdminFilter] = useState("ALL");
@@ -185,7 +192,7 @@ export function AdminView({ apiUrl, adminUnlocked, setAdminUnlocked, allBookings
         <div className="w-16 h-16 bg-gray-900 text-white rounded-3xl flex items-center justify-center mx-auto shadow-lg">
           <Lock size={28} />
         </div>
-        <h2 className="text-xl font-extrabold text-gray-900">Reception Login</h2>
+        <h2 className="text-xl font-extrabold text-gray-900">Reception Admin Login</h2>
         <form onSubmit={handleUnlockAdmin} className="space-y-3">
           <input
             required
@@ -277,7 +284,7 @@ export function AdminView({ apiUrl, adminUnlocked, setAdminUnlocked, allBookings
               <th className="p-2.5">ID</th>
               <th className="p-2.5">Patient</th>
               <th className="p-2.5">Details</th>
-              <th className="p-2.5">Type</th>
+              <th className="p-2.5">Status</th>
               <th className="p-2.5">Paid</th>
             </tr>
           </thead>
@@ -291,7 +298,7 @@ export function AdminView({ apiUrl, adminUnlocked, setAdminUnlocked, allBookings
                   <span className="text-gray-400 font-normal">{b.Mobile}</span>
                 </td>
                 <td className="p-2.5">{b.Problem}</td>
-                <td className="p-2.5 font-bold">{b.OP_Type}</td>
+                <td className="p-2.5 font-bold text-gray-700">{b.Order_Status || "PLACED"}</td>
                 <td className="p-2.5 font-extrabold text-green-700">₹{b.Amount_Paid}</td>
               </tr>
             ))}
