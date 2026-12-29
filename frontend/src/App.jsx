@@ -15,7 +15,6 @@ import {
   Navigation, LayoutDashboard, ExternalLink, Stethoscope, Pill,
   FlaskConical, Plus, Minus, ShoppingBag, Sparkles, HeartPulse, User
 } from "lucide-react";
-
 const RENDER_HOST = ["quickop-care", "onrender", "com"].join(".");
 const API_URL = `https://${RENDER_HOST}/api`;
 
@@ -234,6 +233,10 @@ export default function App() {
       }));
       setStep("LOCATION");
     } catch (err) {
+      <div className="w-20 h-20 bg-white text-orange-600 rounded-3xl flex items-center justify-center shadow-2xl animate-float-3d border-4 border-orange-200">
+  <HeartPulse size={40} strokeWidth={2.5} />
+</div>
+
       setAuthError(err.message || "Google Sign-In failed.");
     }
   };

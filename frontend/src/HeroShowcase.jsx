@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
+import Card3D from "./Card3D";
 import {
-  Stethoscope, Pill, FlaskConical, Zap, Sparkles,
-  ChevronRight, ShieldCheck, Clock, Truck
+  Stethoscope, Pill, FlaskConical, Sparkles,
+  ChevronRight, ShieldCheck, Clock, Truck, Zap
 } from "lucide-react";
 
 const HERO_SLIDES = [
@@ -13,8 +14,7 @@ const HERO_SLIDES = [
     cta: "Book Hospital OP",
     gradient: "from-orange-600 via-amber-500 to-orange-500",
     pillBg: "bg-white text-orange-700",
-    icon: Stethoscope,
-    stat: "15+ Hospitals Live"
+    icon: Stethoscope
   },
   {
     id: "PHARMACY",
@@ -24,8 +24,7 @@ const HERO_SLIDES = [
     cta: "Order Medicines",
     gradient: "from-emerald-600 via-teal-500 to-emerald-600",
     pillBg: "bg-white text-emerald-800",
-    icon: Pill,
-    stat: "20-Min Express Delivery"
+    icon: Pill
   },
   {
     id: "LABS",
@@ -35,26 +34,24 @@ const HERO_SLIDES = [
     cta: "Book Lab Test",
     gradient: "from-indigo-600 via-violet-600 to-purple-600",
     pillBg: "bg-white text-indigo-800",
-    icon: FlaskConical,
-    stat: "Reports in 6 Hours"
+    icon: FlaskConical
   }
 ];
 
 const MARQUEE_ITEMS = [
-  { icon: Zap, text: "⚡ VIP Hospital OP: Zero Queue Consultation in Kakinada", color: "text-orange-600" },
-  { icon: Truck, text: "💊 20-Min Pharmacy Delivery: 100% Genuine Medicines", color: "text-emerald-600" },
-  { icon: ShieldCheck, text: "🧪 Home Blood Sample Pickup: NABL Certified Labs", color: "text-indigo-600" },
-  { icon: Clock, text: "📍 Live Google Maps Hospital Finder + 4-Digit Secure OTP", color: "text-amber-600" }
+  { text: "⚡ VIP Hospital OP: Zero Queue Consultation in Kakinada" },
+  { text: "💊 20-Min Pharmacy Delivery: 100% Genuine Medicines" },
+  { text: "🧪 Home Blood Sample Pickup: NABL Certified Labs" },
+  { text: "📍 Live Google Maps Hospital Finder + 4-Digit Secure OTP" }
 ];
 
 export default function HeroShowcase({ serviceTab, setServiceTab, onTrackClick }) {
   const [activeSlide, setActiveSlide] = useState(0);
 
-  // Auto-rotate Flipkart-style hero banners every 4 seconds
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 4000);
+    }, 4200);
     return () => clearInterval(timer);
   }, []);
 
@@ -62,9 +59,9 @@ export default function HeroShowcase({ serviceTab, setServiceTab, onTrackClick }
   const SlideIcon = current.icon;
 
   return (
-    <div className="space-y-3 mb-4 animate-slide-up">
-      {/* 1. FLIPKART-STYLE CONTINUOUS LIVE MARQUEE TICKER */}
-      <div className="bg-gray-900 text-white py-2 rounded-2xl overflow-hidden border border-gray-800 shadow-sm relative">
+    <div className="space-y-3.5 mb-5 animate-slide-up perspective-1000">
+      {/* 1. CONTINUOUS LIVE MARQUEE TICKER */}
+      <div className="bg-gray-900 text-white py-2 rounded-2xl overflow-hidden border border-gray-800 shadow-md">
         <div className="animate-marquee flex items-center gap-6 px-3">
           {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
             <span
@@ -78,37 +75,38 @@ export default function HeroShowcase({ serviceTab, setServiceTab, onTrackClick }
         </div>
       </div>
 
-      {/* 2. FLIPKART-STYLE INTERACTIVE AUTO-SLIDING HERO BANNER */}
-      <div
+      {/* 2. INTERACTIVE 3D TILT HERO BANNER */}
+      <Card3D
+        maxTilt={8}
         onClick={() => setServiceTab(current.id)}
-        className={`bg-gradient-to-br ${current.gradient} text-white p-4 rounded-3xl shadow-lg cursor-pointer transition-all duration-500 relative overflow-hidden active:scale-[0.99]`}
+        className={`bg-gradient-to-br ${current.gradient} text-white p-5 rounded-3xl shadow-2xl cursor-pointer transition-colors duration-500 relative`}
       >
-        {/* Decorative Background Circles */}
-        <div className="w-32 h-32 bg-white/10 rounded-full absolute -right-8 -top-8 pointer-events-none"></div>
-        <div className="w-20 h-20 bg-black/10 rounded-full absolute right-10 -bottom-8 pointer-events-none"></div>
+        <div className="w-36 h-36 bg-white/10 rounded-full absolute -right-8 -top-8 pointer-events-none"></div>
+        <div className="w-24 h-24 bg-black/10 rounded-full absolute right-10 -bottom-8 pointer-events-none"></div>
 
-        <div className="flex justify-between items-start gap-3 relative z-10">
-          <div className="space-y-1.5 flex-1">
+        <div className="flex justify-between items-start gap-3 relative z-10 preserve-3d">
+          <div className="space-y-1.5 flex-1 translate-z-10">
             <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full">
               <Sparkles size={11} /> {current.badge}
             </span>
-            <h2 className="font-extrabold text-lg leading-tight">{current.title}</h2>
+            <h2 className="font-extrabold text-lg leading-tight drop-shadow-sm">{current.title}</h2>
             <p className="text-xs text-white/90 leading-relaxed">{current.subtitle}</p>
           </div>
 
-          <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0 shadow-inner">
-            <SlideIcon size={30} className="text-white" />
+          {/* Floating 3D Icon Cube */}
+          <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center shrink-0 shadow-xl animate-float-3d translate-z-20">
+            <SlideIcon size={32} className="text-white drop-shadow" />
           </div>
         </div>
 
-        <div className="mt-3.5 pt-2.5 border-t border-white/15 flex items-center justify-between relative z-10">
+        <div className="mt-4 pt-3 border-t border-white/20 flex items-center justify-between relative z-10 translate-z-10">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               setServiceTab(current.id);
             }}
-            className={`${current.pillBg} text-xs font-extrabold px-3.5 py-1.5 rounded-xl shadow flex items-center gap-1 active:scale-95 transition`}
+            className={`${current.pillBg} text-xs font-extrabold px-4 py-2 rounded-xl shadow-md flex items-center gap-1 active:scale-95 transition`}
           >
             {current.cta} <ChevronRight size={14} />
           </button>
@@ -119,13 +117,12 @@ export default function HeroShowcase({ serviceTab, setServiceTab, onTrackClick }
               e.stopPropagation();
               onTrackClick();
             }}
-            className="text-[11px] font-extrabold bg-black/25 hover:bg-black/35 px-3 py-1.5 rounded-xl transition"
+            className="text-[11px] font-extrabold bg-black/25 hover:bg-black/35 px-3 py-2 rounded-xl transition"
           >
             Track Live Order →
           </button>
         </div>
 
-        {/* Flipkart Carousel Pagination Dots */}
         <div className="flex justify-center gap-1.5 mt-3 relative z-10">
           {HERO_SLIDES.map((s, idx) => (
             <button
@@ -141,9 +138,9 @@ export default function HeroShowcase({ serviceTab, setServiceTab, onTrackClick }
             />
           ))}
         </div>
-      </div>
+      </Card3D>
 
-      {/* 3. INTERACTIVE 3-PILLAR QUICK CATEGORY CARDS */}
+      {/* 3. 3D POP-OUT SERVICE PILLARS */}
       <div className="grid grid-cols-3 gap-2.5">
         {[
           {
@@ -151,8 +148,8 @@ export default function HeroShowcase({ serviceTab, setServiceTab, onTrackClick }
             title: "Hospital OP",
             tag: "VIP & Normal",
             icon: Stethoscope,
-            ring: "border-orange-500 bg-orange-50/90 shadow-orange-100",
-            iconBg: "bg-orange-600",
+            ring: "border-orange-500 bg-orange-50/90 shadow-orange-200/60",
+            iconBg: "from-orange-500 to-amber-600",
             tagColor: "text-orange-700"
           },
           {
@@ -160,8 +157,8 @@ export default function HeroShowcase({ serviceTab, setServiceTab, onTrackClick }
             title: "Pharmacy",
             tag: "In 20 Mins",
             icon: Pill,
-            ring: "border-emerald-500 bg-emerald-50/90 shadow-emerald-100",
-            iconBg: "bg-emerald-600",
+            ring: "border-emerald-500 bg-emerald-50/90 shadow-emerald-200/60",
+            iconBg: "from-emerald-500 to-teal-600",
             tagColor: "text-emerald-700"
           },
           {
@@ -169,30 +166,33 @@ export default function HeroShowcase({ serviceTab, setServiceTab, onTrackClick }
             title: "Lab Tests",
             tag: "Home Pickup",
             icon: FlaskConical,
-            ring: "border-indigo-500 bg-indigo-50/90 shadow-indigo-100",
-            iconBg: "bg-indigo-600",
+            ring: "border-indigo-500 bg-indigo-50/90 shadow-indigo-200/60",
+            iconBg: "from-indigo-500 to-violet-600",
             tagColor: "text-indigo-700"
           }
         ].map((tab, idx) => {
           const Icon = tab.icon;
           const active = serviceTab === tab.id;
           return (
-            <div
+            <Card3D
               key={tab.id}
+              maxTilt={12}
               onClick={() => {
                 setServiceTab(tab.id);
                 setActiveSlide(idx);
               }}
-              className={`p-3 rounded-2xl border-2 cursor-pointer transition-all duration-200 active:scale-95 ${
-                active ? `${tab.ring} shadow-md -translate-y-0.5` : "border-gray-100 bg-white hover:border-gray-200"
+              className={`p-3 rounded-2xl border-2 cursor-pointer transition-all duration-200 ${
+                active ? `${tab.ring} shadow-lg -translate-y-1` : "border-gray-100 bg-white shadow-sm"
               }`}
             >
-              <div className={`w-9 h-9 rounded-xl ${tab.iconBg} text-white flex items-center justify-center mb-2 shadow-sm`}>
-                <Icon size={18} />
+              <div
+                className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${tab.iconBg} text-white flex items-center justify-center mb-2 shadow-md translate-z-10`}
+              >
+                <Icon size={19} />
               </div>
               <p className="font-extrabold text-xs text-gray-900">{tab.title}</p>
               <p className={`text-[10px] font-bold ${tab.tagColor}`}>{tab.tag}</p>
-            </div>
+            </Card3D>
           );
         })}
       </div>
