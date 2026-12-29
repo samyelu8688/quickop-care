@@ -8,13 +8,15 @@ import { PaymentView, SuccessView } from "./PaymentAndSuccess";
 import { TrackView, AdminView } from "./TrackAndAdmin";
 import { HospitalOptionsView, PatientFormView, DoctorSlotView } from "./OpBookingViews";
 import { ProfileView } from "./ProfileAndOrders";
-import HeroShowcase from "./HeroShowcase";
 import { HospitalPartnerPortal, DeliveryRiderPortal } from "./PartnerAndRider";
+import HeroShowcase from "./HeroShowcase";
+import Card3D from "./Card3D";
 import {
-  Search, MapPin, Star, Zap, ArrowLeft, Phone, ShieldCheck, LogOut,
-  Navigation, LayoutDashboard, ExternalLink, Stethoscope, Pill,
-  FlaskConical, Plus, Minus, ShoppingBag, Sparkles, HeartPulse, User
+  Search, MapPin, Star, ArrowLeft, Phone, ShieldCheck, LogOut,
+  Navigation, LayoutDashboard, ExternalLink, Plus, Minus, ShoppingBag,
+  Sparkles, HeartPulse
 } from "lucide-react";
+
 const RENDER_HOST = ["quickop-care", "onrender", "com"].join(".");
 const API_URL = `https://${RENDER_HOST}/api`;
 
@@ -233,10 +235,6 @@ export default function App() {
       }));
       setStep("LOCATION");
     } catch (err) {
-      <div className="w-20 h-20 bg-white text-orange-600 rounded-3xl flex items-center justify-center shadow-2xl animate-float-3d border-4 border-orange-200">
-  <HeartPulse size={40} strokeWidth={2.5} />
-</div>
-
       setAuthError(err.message || "Google Sign-In failed.");
     }
   };
@@ -373,8 +371,8 @@ export default function App() {
         {step === "LOGIN" && (
           <div className="flex-1 flex flex-col justify-between p-6 bg-gradient-to-br from-orange-600 via-orange-500 to-amber-500 text-white">
             <div className="mt-10 animate-slide-up">
-              <div className="w-16 h-16 bg-white text-orange-600 rounded-3xl flex items-center justify-center shadow-xl">
-                <HeartPulse size={34} strokeWidth={2.5} />
+              <div className="w-20 h-20 bg-white text-orange-600 rounded-3xl flex items-center justify-center shadow-2xl animate-float-3d border-4 border-orange-200">
+                <HeartPulse size={40} strokeWidth={2.5} />
               </div>
               <h1 className="text-4xl font-extrabold mt-6 tracking-tight">QuickOP Care</h1>
               <p className="text-orange-100 text-sm mt-2 leading-relaxed">
@@ -435,7 +433,7 @@ export default function App() {
           <div className="flex-1 flex flex-col justify-center items-center p-6 text-center space-y-6 animate-slide-up">
             <div className="relative">
               <div className="absolute inset-0 bg-orange-400 rounded-full animate-ping opacity-20"></div>
-              <div className="w-24 h-24 bg-gradient-to-tr from-orange-500 to-amber-400 text-white rounded-full flex items-center justify-center shadow-xl relative">
+              <div className="w-24 h-24 bg-gradient-to-tr from-orange-500 to-amber-400 text-white rounded-full flex items-center justify-center shadow-xl relative animate-float-3d">
                 <Navigation size={42} />
               </div>
             </div>
@@ -509,28 +507,16 @@ export default function App() {
 
             <div className="p-4 flex-1 overflow-y-auto pb-24">
               {step === "HOME" && (
-  <HeroShowcase
-    serviceTab={serviceTab}
-    setServiceTab={setServiceTab}
-    onTrackClick={() => setStep("EXISTING")}
-  />
-)}
-
+                <HeroShowcase
+                  serviceTab={serviceTab}
+                  setServiceTab={setServiceTab}
+                  onTrackClick={() => setStep("EXISTING")}
+                />
+              )}
 
               {/* HOSPITAL OP TAB */}
               {step === "HOME" && serviceTab === "OP" && (
-                <div className="space-y-3.5 animate-slide-up">
-                  <div className="bg-gradient-to-r from-amber-500 to-orange-600 text-white p-3.5 rounded-2xl shadow-sm flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">Zero Waiting Time</span>
-                      <p className="font-extrabold text-sm mt-1">Book VIP Priority OP Slot</p>
-                      <p className="text-[11px] text-orange-100">Walk straight into doctor consultation</p>
-                    </div>
-                    <button onClick={() => setStep("EXISTING")} className="bg-white text-orange-700 text-[10px] font-extrabold px-2.5 py-1.5 rounded-xl shadow shrink-0">
-                      Track OP / Order
-                    </button>
-                  </div>
-
+                <div className="space-y-3.5 animate-slide-up perspective-1000">
                   <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
                     {QUICK_FILTERS.map((tag) => {
                       const active = (tag === "All" && !search) || search.toLowerCase() === tag.toLowerCase();
@@ -567,19 +553,40 @@ export default function App() {
                     </div>
                   ) : (
                     hospitals.map((h) => (
-                      <div key={h.id} onClick={() => { setSelectedHospital(h); setStep("OPTIONS"); }} className="p-4 border border-gray-100 rounded-2xl shadow-sm hover:shadow-md hover:border-orange-200 active:scale-95 transition-all cursor-pointer bg-white group">
-                        <div className="flex justify-between items-start gap-2">
-                          <h3 className="font-extrabold text-gray-900 group-hover:text-orange-600 transition-colors">{h.name}</h3>
-                          <span className="bg-green-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-lg flex items-center gap-1 shrink-0 shadow-sm"><Star size={11} fill="white" /> {h.rating}</span>
+                      <Card3D
+                        key={h.id}
+                        maxTilt={7}
+                        onClick={() => { setSelectedHospital(h); setStep("OPTIONS"); }}
+                        className="p-4 border border-gray-100 rounded-2xl shadow-sm hover:shadow-xl hover:border-orange-300 cursor-pointer bg-white group"
+                      >
+                        <div className="flex justify-between items-start gap-2 preserve-3d">
+                          <h3 className="font-extrabold text-gray-900 group-hover:text-orange-600 transition-colors translate-z-10">
+                            {h.name}
+                          </h3>
+                          <span className="bg-green-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-lg flex items-center gap-1 shrink-0 shadow-sm translate-z-10">
+                            <Star size={11} fill="white" /> {h.rating}
+                          </span>
                         </div>
                         <div className="flex justify-between items-center mt-1.5">
-                          <p className="text-xs text-gray-500">{h.location} • <strong className="text-gray-700">{h.distance}</strong></p>
-                          <button type="button" onClick={(e) => openInGoogleMaps(h.name, e)} className="text-[11px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg flex items-center gap-1"><MapPin size={11} /> Directions</button>
+                          <p className="text-xs text-gray-500">
+                            {h.location} • <strong className="text-gray-700">{h.distance}</strong>
+                          </p>
+                          <button
+                            type="button"
+                            onClick={(e) => openInGoogleMaps(h.name, e)}
+                            className="text-[11px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg flex items-center gap-1"
+                          >
+                            <MapPin size={11} /> Directions
+                          </button>
                         </div>
                         <div className="flex flex-wrap gap-1.5 mt-2.5">
-                          {h.specialties.map((s) => <span key={s} className="text-[10px] bg-orange-50 text-orange-700 px-2.5 py-0.5 rounded-full font-bold">{s}</span>)}
+                          {h.specialties.map((s) => (
+                            <span key={s} className="text-[10px] bg-orange-50 text-orange-700 px-2.5 py-0.5 rounded-full font-bold">
+                              {s}
+                            </span>
+                          ))}
                         </div>
-                      </div>
+                      </Card3D>
                     ))
                   )}
                 </div>
@@ -587,7 +594,7 @@ export default function App() {
 
               {/* PHARMACY TAB */}
               {step === "HOME" && serviceTab === "PHARMACY" && (
-                <div className="space-y-3.5 animate-slide-up">
+                <div className="space-y-3.5 animate-slide-up perspective-1000">
                   <div className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-3.5 rounded-2xl shadow-sm flex justify-between items-center">
                     <div>
                       <p className="text-xs font-extrabold flex items-center gap-1"><Sparkles size={14} /> QuickOP Instamart Pharmacy</p>
@@ -602,16 +609,29 @@ export default function App() {
                     {MEDICINES.filter((m) => !medSearch || m.name.toLowerCase().includes(medSearch.toLowerCase()) || m.category.toLowerCase().includes(medSearch.toLowerCase())).map((med) => {
                       const qty = cart[med.id] || 0;
                       return (
-                        <div key={med.id} className="border border-gray-100 rounded-2xl p-3 flex flex-col justify-between bg-white shadow-sm hover:shadow-md transition-all">
-                          <div>
-                            <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">{med.category}</span>
-                            <h3 className="font-extrabold text-xs text-gray-900 mt-1.5 leading-snug">{med.name}</h3>
+                        <Card3D
+                          key={med.id}
+                          maxTilt={10}
+                          className="border border-gray-100 rounded-2xl p-3 flex flex-col justify-between bg-white shadow-sm hover:shadow-xl hover:border-emerald-300"
+                        >
+                          <div className="preserve-3d">
+                            <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">
+                              {med.category}
+                            </span>
+                            <h3 className="font-extrabold text-xs text-gray-900 mt-1.5 leading-snug translate-z-10">
+                              {med.name}
+                            </h3>
                             <p className="text-[10px] text-gray-500 mt-0.5">{med.desc}</p>
                           </div>
                           <div className="flex items-center justify-between mt-3 pt-2 border-t border-gray-100">
                             <span className="font-extrabold text-sm text-gray-900">₹{med.price}</span>
                             {qty === 0 ? (
-                              <button onClick={() => updateCart(med.id, 1)} className="px-3.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-90 transition-all font-extrabold text-xs rounded-xl">ADD</button>
+                              <button
+                                onClick={() => updateCart(med.id, 1)}
+                                className="px-3.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-90 transition-all font-extrabold text-xs rounded-xl"
+                              >
+                                ADD
+                              </button>
                             ) : (
                               <div className="flex items-center gap-2 bg-emerald-600 text-white px-2.5 py-1 rounded-xl text-xs font-extrabold shadow-sm">
                                 <button onClick={() => updateCart(med.id, -1)} className="active:scale-75"><Minus size={12} /></button>
@@ -620,7 +640,7 @@ export default function App() {
                               </div>
                             )}
                           </div>
-                        </div>
+                        </Card3D>
                       );
                     })}
                   </div>
@@ -687,21 +707,32 @@ export default function App() {
 
               {/* LAB TESTS TAB */}
               {step === "HOME" && serviceTab === "LABS" && (
-                <div className="space-y-3.5 animate-slide-up">
+                <div className="space-y-3.5 animate-slide-up perspective-1000">
                   <div className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white p-3.5 rounded-2xl shadow-sm">
                     <p className="text-xs font-extrabold">Home Blood Sample Collection</p>
                     <p className="text-[11px] text-indigo-100 mt-0.5">NABL Certified Labs • Same-Day Digital Reports</p>
                   </div>
                   {LAB_TESTS.filter((t) => !labSearch || t.name.toLowerCase().includes(labSearch.toLowerCase())).map((test) => (
-                    <div key={test.id} className="border border-gray-100 rounded-2xl p-4 bg-white shadow-sm hover:shadow-md transition-all flex justify-between items-center gap-3">
-                      <div>
-                        <span className="text-[10px] font-extrabold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">{test.tag}</span>
-                        <h3 className="font-extrabold text-sm text-gray-900 mt-1.5">{test.name}</h3>
+                    <Card3D
+                      key={test.id}
+                      maxTilt={7}
+                      className="border border-gray-100 rounded-2xl p-4 bg-white shadow-sm hover:shadow-xl hover:border-indigo-300 flex justify-between items-center gap-3"
+                    >
+                      <div className="preserve-3d">
+                        <span className="text-[10px] font-extrabold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">
+                          {test.tag}
+                        </span>
+                        <h3 className="font-extrabold text-sm text-gray-900 mt-1.5 translate-z-10">{test.name}</h3>
                         <p className="text-[11px] text-gray-500 mt-0.5">Report in {test.reportTime} • {test.prep}</p>
                         <p className="font-extrabold text-base text-indigo-700 mt-1.5">₹{test.price}</p>
                       </div>
-                      <button onClick={() => { setSelectedTest(test); setStep("LAB_BOOKING"); }} className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all text-white font-extrabold text-xs rounded-xl shadow shrink-0">Book Test</button>
-                    </div>
+                      <button
+                        onClick={() => { setSelectedTest(test); setStep("LAB_BOOKING"); }}
+                        className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all text-white font-extrabold text-xs rounded-xl shadow shrink-0"
+                      >
+                        Book Test
+                      </button>
+                    </Card3D>
                   ))}
                 </div>
               )}
