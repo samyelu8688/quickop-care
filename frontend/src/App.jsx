@@ -59,6 +59,8 @@ export default function App() {
   const [medSearch, setMedSearch] = useState("");
   const [cart, setCart] = useState({});
   const [deliveryAddress, setDeliveryAddress] = useState(savedProfile.address || "Kakinada");
+  const [rxPhoto, setRxPhoto] = useState("");
+
 
   const [labSearch, setLabSearch] = useState("");
   const [selectedTest, setSelectedTest] = useState(null);
@@ -697,6 +699,22 @@ export default function App() {
                       </div>
                       <input required placeholder="Receiver Full Name" value={form.patient_name} onChange={(e) => setForm({ ...form, patient_name: e.target.value })} className="w-full p-3.5 border rounded-2xl text-sm" />
                       <textarea required rows="2" placeholder="Delivery Address..." value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} className="w-full p-3.5 border rounded-2xl text-sm" />
+                      <label className="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-emerald-300 bg-emerald-50/50 text-emerald-800 font-extrabold text-xs rounded-2xl cursor-pointer hover:bg-emerald-100 transition">
+  {rxPhoto ? "✓ Prescription Photo Attached (Tap to Change)" : "📷 Upload Doctor Prescription Photo (Optional)"}
+  <input
+    type="file"
+    accept="image/*"
+    onChange={(e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => setRxPhoto(reader.result);
+      reader.readAsDataURL(file);
+    }}
+    className="hidden"
+  />
+</label>
+
                       <button type="submit" className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all text-white font-extrabold rounded-2xl shadow-lg">
                         Proceed to Pay ₹{pharmacyTotal}
                       </button>

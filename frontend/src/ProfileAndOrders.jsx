@@ -226,6 +226,23 @@ export function ProfileView({
                         <p className="text-[11px] text-gray-500">
                           {item.Date} • {item.Slot}
                         </p>
+                        {item.Prescription_Notes && (
+  <p className="text-xs text-blue-900 mt-1.5 bg-blue-50 border border-blue-100 p-2 rounded-xl">
+    <strong>🩺 Digital Rx / Report:</strong> {item.Prescription_Notes}
+  </p>
+)}
+{item.Document_URL && (
+  <a
+    href={item.Document_URL}
+    target="_blank"
+    rel="noreferrer"
+    onClick={(e) => e.stopPropagation()}
+    className="inline-block mt-1.5 text-[11px] font-extrabold text-blue-700 underline"
+  >
+    📄 Open Attached Rx / Lab Report
+  </a>
+)}
+
                       </div>
                     </div>
                     <span className="font-extrabold text-xs text-green-700">₹{item.Amount_Paid}</span>

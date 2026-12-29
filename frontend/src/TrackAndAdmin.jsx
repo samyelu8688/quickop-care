@@ -8,6 +8,22 @@ export function TrackView({ apiUrl }) {
   const [lookupId, setLookupId] = useState("");
   const [existingPatient, setExistingPatient] = useState(null);
   const [lookupError, setLookupError] = useState("");
+  {existingPatient.Prescription_Notes && (
+  <div className="bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-950">
+    <strong>🩺 Doctor Rx / Lab Report:</strong> {existingPatient.Prescription_Notes}
+  </div>
+)}
+{existingPatient.Document_URL && (
+  <a
+    href={existingPatient.Document_URL}
+    target="_blank"
+    rel="noreferrer"
+    className="block text-center py-2 bg-blue-600 text-white font-extrabold text-xs rounded-xl"
+  >
+    📄 View / Download Attached Prescription or Report
+  </a>
+)}
+
 
   const handleLookup = async (e) => {
     e.preventDefault();

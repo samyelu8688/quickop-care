@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import Optional
 import pandas as pd
-import os, random, string, math, requests
+import os, random, string, math
 from datetime import datetime
 
 app = FastAPI()
@@ -49,7 +49,7 @@ COLUMNS = [
     "Patient_ID", "Booking_Time", "Hospital", "Patient_Name", "Age", "Place",
     "Mobile", "Problem", "Doctor", "Date", "Slot", "OP_Type", "Amount_Paid",
     "Payment_ID", "Order_Status", "Prep_Time", "Pickup_OTP", "Delivery_OTP",
-    "Rider_Name", "Rider_Phone", "Rider_Earning"
+    "Rider_Name", "Rider_Phone", "Rider_Earning", "Prescription_Notes", "Document_URL"
 ]
 
 class BookingRequest(BaseModel):
@@ -65,12 +65,15 @@ class BookingRequest(BaseModel):
     op_type: str
     amount_paid: int
     payment_id: str
+    document_url: Optional[str] = ""
 
 class StatusUpdateRequest(BaseModel):
     order_status: str
     prep_time: Optional[str] = None
     rider_name: Optional[str] = None
     rider_phone: Optional[str] = None
+    prescription_notes: Optional[str] = None
+    document_url: Optional[str] = None
 
 def load_df():
     if not os.path.exists(EXCEL_FILE):
@@ -93,7 +96,7 @@ def calc_distance_km(lat1, lon1, lat2, lon2):
 
 @app.get("/")
 def home():
-    return {"message": "QuickOP Care 3-Sided Marketplace Backend is Running!"}
+    return {"message": "QuickOP Care Marketplace + Digital Rx Backend Running!"}
 
 @app.get("/api/nearby-hospitals")
 def get_nearby_hospitals(lat: float = None, lon: float = None, search: str = "", area: str = "Kakinada"):
@@ -150,7 +153,9 @@ def book_op(data: BookingRequest):
         "Delivery_OTP": delivery_otp,
         "Rider_Name": "",
         "Rider_Phone": "",
-        "Rider_Earning": rider_earning
+        "Rider_Earning": rider_earning,
+        "Prescription_Notes": "",
+        "Document_URL": data.document_url or ""
     }
 
     df = load_df()
@@ -166,12 +171,16 @@ def update_order_status(patient_id: str, req: StatusUpdateRequest):
         raise HTTPException(status_code=404, detail="Order not found")
 
     df.loc[mask, "Order_Status"] = req.order_status
-    if req.prep_time:
+    if req.prep_time is not None:
         df.loc[mask, "Prep_Time"] = req.prep_time
-    if req.rider_name:
+    if req.rider_name is not None:
         df.loc[mask, "Rider_Name"] = req.rider_name
-    if req.rider_phone:
+    if req.rider_phone is not None:
         df.loc[mask, "Rider_Phone"] = req.rider_phone
+    if req.prescription_notes is not None:
+        df.loc[mask, "Prescription_Notes"] = req.prescription_notes
+    if req.document_url is not None:
+        df.loc[mask, "Document_URL"] = req.document_url
 
     save_df(df)
     return {"status": "updated", "order_status": req.order_status}
