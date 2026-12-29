@@ -1,13 +1,36 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Lock, FileSpreadsheet } from "lucide-react";
-
+import React, { useState, useEffect, useRef } from "react";
+import { playAlertTone } from "./soundAlerts";
 const ADMIN_PIN = "1234";
 
 export function TrackView({ apiUrl }) {
   const [lookupId, setLookupId] = useState("");
   const [existingPatient, setExistingPatient] = useState(null);
   const [lookupError, setLookupError] = useState("");
+  const prevStatusRef = useRef("");
+
+useEffect(() => {
+  if (!existingPatient?.Patient_ID) return;
+
+  const interval = setInterval(async () => {
+    try {
+      const res = await axios.get(`${apiUrl}/patient/${existingPatient.Patient_ID}`);
+      const nextStatus = res.data.Order_Status || "PLACED";
+      if (prevStatusRef.current && prevStatusRef.current !== nextStatus) {
+        playAlertTone("SUCCESS");
+      }
+      prevStatusRef.current = nextStatus;
+      setExistingPatient(res.data);
+    } catch {
+      // Keep current state on temporary network dip
+    }
+  }, 5000);
+
+  return () => clearInterval(interval);
+}, [existingPatient?.Patient_ID, apiUrl]);
+
   {existingPatient.Prescription_Notes && (
   <div className="bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs text-blue-950">
     <strong>🩺 Doctor Rx / Lab Report:</strong> {existingPatient.Prescription_Notes}

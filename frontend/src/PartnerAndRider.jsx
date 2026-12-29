@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
+import React, { useState, useEffect, useRef } from "react";
+import { playAlertTone } from "./soundAlerts";
 import {
   Bell, CheckCircle2, PackageCheck, Printer, Bike, Phone, Navigation,
   Wallet, KeyRound, RefreshCw, Lock, FileText, Upload, Eye
@@ -93,6 +95,23 @@ export function HospitalPartnerPortal({ apiUrl, allBookings, onRefresh }) {
   };
 
   const newOrders = allBookings.filter((b) => (b.Order_Status || "PLACED") === "PLACED");
+  const prevNewCount = useRef(newOrders.length);
+
+useEffect(() => {
+  if (!unlocked) return;
+  const interval = setInterval(() => {
+    onRefresh();
+  }, 5000);
+  return () => clearInterval(interval);
+}, [unlocked]);
+
+useEffect(() => {
+  if (unlocked && newOrders.length > prevNewCount.current) {
+    playAlertTone("ORDER");
+  }
+  prevNewCount.current = newOrders.length;
+}, [newOrders.length, unlocked]);
+
   const prepOrders = allBookings.filter((b) => b.Order_Status === "ACCEPTED");
   const readyOrders = allBookings.filter((b) => ["READY_FOR_PICKUP", "PICKED_UP"].includes(b.Order_Status));
   const completedOrders = allBookings.filter((b) => b.Order_Status === "DELIVERED");
@@ -355,6 +374,22 @@ export function DeliveryRiderPortal({ apiUrl, allBookings, onRefresh }) {
       ["ACCEPTED", "READY_FOR_PICKUP"].includes(b.Order_Status) &&
       !b.Rider_Name
   );
+const prevPingCount = useRef(availablePings.length);
+
+useEffect(() => {
+  if (!unlocked || !isOnline) return;
+  const interval = setInterval(() => {
+    onRefresh();
+  }, 5000);
+  return () => clearInterval(interval);
+}, [unlocked, isOnline]);
+
+useEffect(() => {
+  if (unlocked && isOnline && availablePings.length > prevPingCount.current) {
+    playAlertTone("PING");
+  }
+  prevPingCount.current = availablePings.length;
+}, [availablePings.length, unlocked, isOnline]);
 
   const myActiveTasks = allBookings.filter(
     (b) =>
